@@ -437,7 +437,7 @@ type FinancePeriod = '7d'|'30d'|'90d'|'month'|'all';
 type FinanceSlice = {key:string;label:string;amount:number;color:string};
 
 const financeCategoryColors:Record<Expense['category'],string>={
- animators:'#DF2D94',props:'#16A4B7',transport:'#F3A83F',other:'#8254D5'
+ animators:'#DF2D94',props:'#16A4B7',transport:'#F3A83F',other:'#8254D5',dima_salary:'#F06C53'
 };
 const shortMoney=(amount:number)=>new Intl.NumberFormat('ru-RU',{notation:'compact',maximumFractionDigits:1}).format(amount)+' сум';
 
@@ -496,7 +496,7 @@ function FinanceDashboard({expenses,payments,orders,clients,canViewExpenses,canV
  const receipts=periodPayments.reduce((sum,p)=>sum+(p.kind==='refund'?-p.amount:p.amount),0);
  const remaining=receipts-expenseSum;
  const categoryNames:Record<Expense['category'],string>={
-  animators:'Аниматоры',props:'Реквизит',transport:'Транспорт',other:'Другие расходы'
+  animators:'Аниматоры',props:'Реквизит',transport:'Транспорт',other:'Другие расходы',dima_salary:'Зарплата Димы'
  };
  const categories=(Object.keys(categoryNames) as Expense['category'][])
   .map(key=>({key,label:categoryNames[key],color:financeCategoryColors[key],
@@ -507,7 +507,7 @@ function FinanceDashboard({expenses,payments,orders,clients,canViewExpenses,canV
   return [order.id,(client?.name||order.program)+' · '+order.date] as const;
  }));
  const totalsByOrder=new Map<string,number>();
- for(const exp of periodExpenses)totalsByOrder.set(exp.orderId,(totalsByOrder.get(exp.orderId)||0)+exp.amount);
+ for(const exp of periodExpenses){if(exp.orderId)totalsByOrder.set(exp.orderId,(totalsByOrder.get(exp.orderId)||0)+exp.amount)}
  const topOrders=[...totalsByOrder].sort((a,b)=>b[1]-a[1]);
  const orderColors=['#8254D5','#D82F96','#16A4B7','#F3A83F','#9BA6BD'];
  const orderSlices:FinanceSlice[]=topOrders.slice(0,4).map(([id,amount],i)=>({
@@ -515,6 +515,8 @@ function FinanceDashboard({expenses,payments,orders,clients,canViewExpenses,canV
  }));
  const others=topOrders.slice(4).reduce((sum,[,amount])=>sum+amount,0);
  if(others>0)orderSlices.push({key:'other-orders',label:'Остальные заказы',amount:others,color:orderColors[4]});
+ const generalExpenses=periodExpenses.filter(exp=>!exp.orderId).reduce((sum,exp)=>sum+exp.amount,0);
+ if(generalExpenses>0)orderSlices.push({key:'general-expenses',label:'Общие расходы · зарплата',amount:generalExpenses,color:'#F06C53'});
  return <section className="panel financeDashboard" aria-label="Финансовый дашборд">
   <div className="financeDashboardHeader">
    <div><span className="financeEyebrow">DOUBLE BUBBLE SHOW · ФИНАНСЫ</span>
@@ -546,7 +548,7 @@ function FinanceDashboard({expenses,payments,orders,clients,canViewExpenses,canV
   {canViewExpenses&&<>
    <div className="financeChartsGrid">
     <FinanceDonut title="Расходы по категориям" subtitle="Реквизит, аниматоры, транспорт и прочее" slices={categories}/>
-    <FinanceDonut title="Расходы по мероприятиям" subtitle="Четыре самых затратных заказа и остальные" slices={orderSlices}/>
+    <FinanceDonut title="Расходы по мероприятиям" subtitle="Заказы, остальные и общие расходы на зарплату" slices={orderSlices}/>
    </div>
    <div className="financeDashboardFooter">
     <p>Отменённые расходы исключены. Период определяется датой оплаты или расхода.
