@@ -6,7 +6,7 @@ import {LayoutDashboard,Users,CalendarDays,ClipboardList,Wallet,Plus,PartyPopper
 type Client={id:string;name:string;phone:string;source:string};
 type Order={id:string;clientId:string;program:string;date:string;start:string;duration:number;price:number;status:'lead'|'pending'|'confirmed'|'done'|'cancelled';staff:string;costume:string;location:string;teamId:string|null};
 type Payment={id:string;orderId:string;amount:number;date:string;kind:'payment'|'refund';note:string;createdBy:string|null;createdAt:string};
-type Expense={id:string;orderId:string;category:'props'|'animators'|'transport'|'other';amount:number;date:string;note:string;isVoided:boolean;voidReason:string;createdBy:string|null;createdAt:string;updatedBy:string|null;updatedAt:string};
+type Expense={id:string;orderId:string|null;category:'props'|'animators'|'transport'|'other'|'dima_salary';amount:number;date:string;note:string;isVoided:boolean;voidReason:string;createdBy:string|null;createdAt:string;updatedBy:string|null;updatedAt:string};
 type AuditEvent={id:string;entityType:'expense'|'payment';entityId:string;action:string;actorId:string|null;occurredAt:string;before:Record<string,unknown>|null;after:Record<string,unknown>|null};
 type Profile={userId:string;name:string;role:string};
 type StaffPermission={userId:string;permission:string};
@@ -121,7 +121,7 @@ export default function Home(){
     clients:(c.data||[]).map(x=>({id:x.id,name:x.name,phone:x.phone,source:x.source})),
     orders:(o.data||[]).map(x=>({id:x.id,clientId:x.client_id,program:x.program,date:x.event_date,start:String(x.start_time).slice(0,5),duration:x.duration_minutes,price:Number(x.price_uzs),status:x.status,staff:x.staff||'',costume:x.costume||'',location:x.location||'',teamId:x.team_id||null})),
     payments:(p.data||[]).map(x=>({id:x.id,orderId:x.order_id,amount:Number(x.amount_uzs),date:x.payment_date,kind:x.kind,note:x.note||'',createdBy:x.created_by||null,createdAt:x.created_at})),
-    expenses:(ex.data||[]).map(x=>({id:x.id,orderId:x.order_id,category:x.category,amount:Number(x.amount_uzs),date:x.expense_date,note:x.note||'',isVoided:x.is_voided,voidReason:x.void_reason||'',createdBy:x.created_by||null,createdAt:x.created_at,updatedBy:x.updated_by||null,updatedAt:x.updated_at})),
+    expenses:(ex.data||[]).map(x=>({id:x.id,orderId:x.order_id||null,category:x.category,amount:Number(x.amount_uzs),date:x.expense_date,note:x.note||'',isVoided:x.is_voided,voidReason:x.void_reason||'',createdBy:x.created_by||null,createdAt:x.created_at,updatedBy:x.updated_by||null,updatedAt:x.updated_at})),
     audit:(au.data||[]).map(x=>({id:x.id,entityType:x.entity_type,entityId:x.entity_id,action:x.action,actorId:x.actor_id||null,occurredAt:x.occurred_at,before:x.before_data,after:x.after_data})),
     profiles:(pr.data||[]).map(x=>({userId:x.user_id,name:x.display_name,role:x.role})),
     characters:(ch.data||[]).map(x=>({id:x.id,name:x.name,notes:x.notes||'',active:x.is_active,category:x.category||'Аниматоры',imageUrl:x.image_url||null,premium:!!x.is_premium,showInApp:!!x.show_in_app})),
@@ -146,7 +146,7 @@ export default function Home(){
  const expenseTotal=store.expenses.filter(e=>!e.isVoided).reduce((s,e)=>s+e.amount,0);
  const expenseFor=(id:string)=>store.expenses.filter(e=>e.orderId===id&&!e.isVoided).reduce((s,e)=>s+e.amount,0);
  const actorName=(id:string|null)=>id?(store.profiles.find(p=>p.userId===id)?.name||('Пользователь '+id.slice(0,8))):'Неизвестно';
- const expenseLabels:Record<Expense['category'],string>={props:'Реквизит',animators:'Аниматоры',transport:'Транспорт',other:'Другие расходы'};
+ const expenseLabels:Record<Expense['category'],string>={props:'Реквизит',animators:'Аниматоры',transport:'Транспорт',other:'Другие расходы',dima_salary:'Зарплата Димы'};
  const paidFor=(id:string)=>store.payments.filter(p=>p.orderId===id).reduce((s,p)=>s+(p.kind==='refund'?-p.amount:p.amount),0);
  const nameOf=(id:string)=>store.clients.find(c=>c.id===id)?.name||'Клиент не найден';
  const orderInfo=(id:string)=>store.orders.find(o=>o.id===id);
@@ -334,18 +334,21 @@ export default function Home(){
  async function saveExpense(e:React.FormEvent){
   e.preventDefault();if(!can(editingExpenseId?'finance.edit_expense':'finance.create_expense')){setAlert('Нет разрешения на эту операцию');return}const db=getSupabase();if(!db||!user)return;
   const amount=Number(expense.amount);
-  if(!expense.orderId||!Number.isSafeInteger(amount)||amount<=0||!expense.date){setAlert('Выберите заказ, дату и положительную сумму в целых сумах');return}
+  const salary=expense.category==='dima_salary';
+  if(salary&&!isOwner){setAlert('Зарплату Димы может учитывать только владелец');return}
+  if((!salary&&!expense.orderId)||!Number.isSafeInteger(amount)||amount<=0||!expense.date){setAlert('Укажите дату, сумму и заказ (для расходов по мероприятиям)');return}
+  if(salary&&!expense.note.trim()){setAlert('Укажите период выплаты зарплаты Диме в примечании');return}
   if(expense.note.length>2000){setAlert('Примечание должно быть короче 2000 символов');return}
   const existing=editingExpenseId?store.expenses.find(x=>x.id===editingExpenseId):undefined;
   if(existing?.isVoided){setAlert('Отменённый расход нельзя изменять');return}
   setBusy(true);setAlert('');try{
-    const payload={order_id:expense.orderId,category:expense.category,amount_uzs:amount,expense_date:expense.date,note:expense.note.trim()};
+    const payload={order_id:salary?null:expense.orderId,category:expense.category,amount_uzs:amount,expense_date:expense.date,note:expense.note.trim()};
     const {error}=existing?await db.from('expenses').update(payload).eq('id',existing.id):await db.from('expenses').insert({...payload,created_by:user.id});
     if(error)throw error;
     await refresh();setExpenseForm(false);setEditingExpenseId(null);setExpense({orderId:'',category:'props',amount:'',date:new Date().toISOString().slice(0,10),note:''});
   }catch(err){setAlert('Расход не сохранён: '+errorText(err))}finally{setBusy(false)}
  }
- function beginExpenseEdit(item:Expense){if(!can('finance.edit_expense'))return;setEditingExpenseId(item.id);setExpense({orderId:item.orderId,category:item.category,amount:String(item.amount),date:item.date,note:item.note});setExpenseForm(true)}
+ function beginExpenseEdit(item:Expense){if(!can('finance.edit_expense'))return;setEditingExpenseId(item.id);setExpense({orderId:item.orderId||'',category:item.category,amount:String(item.amount),date:item.date,note:item.note});setExpenseForm(true)}
  async function voidExpense(item:Expense){
   if(!can('finance.void_expense')){setAlert('Отмена расхода доступна только с разрешения владельца');return}
   const reason=window.prompt('Причина отмены расхода (обязательно):');if(reason===null)return;
