@@ -509,9 +509,10 @@ function FinanceDonut({title,subtitle,slices}:{
  </article>;
 }
 
-function FinanceDashboard({expenses,payments,orders,clients,canViewExpenses,canViewPayments,onOpenExpenses}:{
+function FinanceDashboard({expenses,payments,orders,clients,canViewExpenses,canViewPayments,categoryFilter,onCategoryFilterChange,onOpenExpenses}:{
  expenses:Expense[];payments:Payment[];orders:Order[];clients:Client[];
- canViewExpenses:boolean;canViewPayments:boolean;onOpenExpenses:()=>void
+ canViewExpenses:boolean;canViewPayments:boolean;categoryFilter:ExpenseCategoryFilter;
+ onCategoryFilterChange:(category:ExpenseCategoryFilter)=>void;onOpenExpenses:()=>void
 }){
  if(!canViewExpenses&&!canViewPayments)return null;
 
@@ -535,23 +536,32 @@ function FinanceDashboard({expenses,payments,orders,clients,canViewExpenses,canV
     <h3>Финансовый дашборд</h3>
     <p>Два отдельных отчёта: за текущий календарный месяц и за всё время. Периоды не смешиваются.</p>
    </div>
+   {canViewExpenses&&<label className="financeExpenseFilter"><span>Тип расходов</span>
+    <select value={categoryFilter} aria-label="Тип расходов для обеих финансовых диаграмм"
+     onChange={e=>onCategoryFilterChange(e.target.value as ExpenseCategoryFilter)}>
+     <option value="all">Все категории</option>
+     {(Object.keys(categoryNames) as Expense['category'][]).map(key=><option key={key} value={key}>{categoryNames[key]}</option>)}
+    </select>
+   </label>}
   </div>
   <div className="financePeriodSections">
    {periods.map(period=>{
     const isMonth=period==='month';
     const inPeriod=(date:string)=>!isMonth||(date>=firstDayOfMonth&&date<=today);
     const periodExpenses=canViewExpenses?expenses.filter(e=>!e.isVoided&&inPeriod(e.date)):[];
+    const chartExpenses=categoryFilter==='all'?periodExpenses:periodExpenses.filter(e=>e.category===categoryFilter);
+    const chartExpensesSum=chartExpenses.reduce((sum,e)=>sum+e.amount,0);
     const periodPayments=canViewPayments?payments.filter(p=>inPeriod(p.date)):[];
     const expenseSum=periodExpenses.reduce((sum,e)=>sum+e.amount,0);
     const receipts=periodPayments.reduce((sum,p)=>sum+(p.kind==='refund'?-p.amount:p.amount),0);
     const result=receipts-expenseSum;
     const categories:FinanceSlice[]=(Object.keys(categoryNames) as Expense['category'][])
      .map(key=>({key,label:categoryNames[key],color:financeCategoryColors[key],
-      amount:periodExpenses.filter(e=>e.category===key).reduce((sum,e)=>sum+e.amount,0)}))
+      amount:chartExpenses.filter(e=>e.category===key).reduce((sum,e)=>sum+e.amount,0)}))
      .filter(slice=>slice.amount>0)
      .sort((a,b)=>b.amount-a.amount);
     const totalsByOrder=new Map<string,number>();
-    for(const exp of periodExpenses){
+    for(const exp of chartExpenses){
      if(exp.orderId)totalsByOrder.set(exp.orderId,(totalsByOrder.get(exp.orderId)||0)+exp.amount);
     }
     const topOrders=[...totalsByOrder].sort((a,b)=>b[1]-a[1]);
@@ -560,7 +570,7 @@ function FinanceDashboard({expenses,payments,orders,clients,canViewExpenses,canV
     }));
     const others=topOrders.slice(4).reduce((sum,[,amount])=>sum+amount,0);
     if(others>0)orderSlices.push({key:'other-orders',label:'Остальные заказы',amount:others,color:orderColors[4]});
-    const generalExpenses=periodExpenses.filter(e=>!e.orderId).reduce((sum,e)=>sum+e.amount,0);
+    const generalExpenses=chartExpenses.filter(e=>!e.orderId).reduce((sum,e)=>sum+e.amount,0);
     if(generalExpenses>0)orderSlices.push({key:'general-expenses',label:'Общие расходы · зарплата',amount:generalExpenses,color:'#F06C53'});
 
     return <section className={'financePeriodSection '+(isMonth?'financePeriodMonth':'financePeriodLifetime')}
@@ -589,15 +599,21 @@ function FinanceDashboard({expenses,payments,orders,clients,canViewExpenses,canV
        <small>{receipts>0?'Расходы относительно поступлений':'Нет положительных поступлений'}</small></div>}
      </div>
 
-     {canViewExpenses&&<div className="financeChartsGrid">
-      <FinanceDonut title="Куда уходят деньги" subtitle="Распределение расходов по категориям" slices={categories}/>
-      <FinanceDonut title="Расходы по мероприятиям" subtitle="Четыре крупнейших заказа, остальные и зарплата" slices={orderSlices}/>
-     </div>}
+     {canViewExpenses&&<>
+      {categoryFilter!=='all'&&<div className="financeFilterNotice">
+       <span>Показан тип: <strong>{categoryNames[categoryFilter]}</strong></span>
+       <span>{chartExpenses.length} расходов · <strong>{money(chartExpensesSum)}</strong> из общих {money(expenseSum)}</span>
+      </div>}
+      <div className="financeChartsGrid">
+       <FinanceDonut title="Куда уходят деньги" subtitle={categoryFilter==='all'?'Распределение расходов по категориям':'Выбранная категория расходов'} slices={categories}/>
+       <FinanceDonut title="Расходы по мероприятиям" subtitle="Четыре крупнейших заказа, остальные и зарплата" slices={orderSlices}/>
+      </div>
+     </>}
     </section>;
    })}
   </div>
   <div className="financeDashboardFooter">
-   <p>Отменённые расходы исключены. В ежемесячном отчёте учитываются операции с 1-го числа по сегодня (время Ташкента).
+   <p>Фильтр типов влияет на круговые диаграммы и таблицу расходов; общие финансовые показатели остаются неизменными. Отменённые расходы исключены. Месячный отчёт — с 1-го числа по сегодня (время Ташкента).
     {canViewPayments&&canViewExpenses?' Денежный результат — это поступления минус расходы, не бухгалтерская прибыль.':''}</p>
    {canViewExpenses&&<button className="ghost" type="button" onClick={onOpenExpenses}>Все расходы <ArrowRight size={15}/></button>}
   </div>
