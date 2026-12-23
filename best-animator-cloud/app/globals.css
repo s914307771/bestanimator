@@ -131,3 +131,27 @@
 @media(max-width:1450px){.financeChartBody{grid-template-columns:1fr;gap:17px}.financeLegend{width:100%}.financeDonut{width:205px}.financeSummaryGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:880px){.financeChartsGrid{grid-template-columns:1fr}.financeChartBody{grid-template-columns:minmax(150px,200px) minmax(0,1fr)}}
 @media(max-width:620px){.financeDashboardHeader{align-items:stretch;flex-direction:column;gap:14px}.financePeriodControl{justify-content:space-between}.financePeriodControl select{min-width:0;flex:1}.financeSummaryGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.financeSummaryCard{padding:12px;min-height:100px}.financeSummaryCard>strong{font-size:17px}.financeChartsGrid{gap:10px}.financeChartCard{padding:14px}.financeChartBody{grid-template-columns:1fr;gap:14px}.financeDonut{width:200px}.financeDonutCenter strong{font-size:17px}.financeDashboardFooter{flex-direction:column;align-items:flex-start}}
+
+/* CRM v1.2 — two distinct financial periods, month-to-date and lifetime */
+.financePeriodSections{display:flex;flex-direction:column;gap:22px}
+.financePeriodSection{border:1px solid #ece6f0;border-radius:17px;padding:19px 17px 20px;background:rgba(255,255,255,.76);min-width:0}
+.financePeriodMonth{border-color:#e7d5ec;background:linear-gradient(130deg,#fff 0%,#fff8fd 100%)}
+.financePeriodLifetime{background:linear-gradient(140deg,#fff 0%,#f8f8fe 100%)}
+.financePeriodHeading{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:0 0 17px}
+.financePeriodIdentity{display:flex;align-items:center;gap:13px;min-width:0}
+.financePeriodIndex{flex:0 0 43px;width:43px;height:43px;border-radius:13px;display:flex;align-items:center;justify-content:center;background:#f7eaf5;color:#a72b94;font-size:15px;font-weight:800;font-variant-numeric:tabular-nums}
+.financePeriodLifetime .financePeriodIndex{background:#eceafb;color:#7660b5}
+.financePeriodHeading h4{font-size:19px;line-height:1.2;margin:0 0 4px;color:#2f2140;font-weight:800;letter-spacing:-.3px}
+.financePeriodHeading p{font-size:12px;line-height:1.4;margin:0;color:#867b90}
+.financePeriodTag{font-size:11px;font-weight:700;line-height:1.25;padding:7px 10px;border-radius:99px;background:#f4e7f5;color:#a83b9f;white-space:nowrap}
+.financePeriodLifetime .financePeriodTag{color:#7157aa;background:#efecfa}
+.financePeriodSection .financeSummaryGrid{margin-bottom:15px}
+.financePeriodSection .financeChartCard{box-shadow:0 5px 20px rgba(40,30,60,.025)}
+@media(max-width:680px){
+ .financePeriodSection{padding:15px 11px 13px;border-radius:13px}
+ .financePeriodSections{gap:13px}
+ .financePeriodTag{display:none}
+ .financePeriodIndex{width:38px;height:38px;flex-basis:38px}
+ .financePeriodHeading h4{font-size:17px}
+ .financePeriodHeading p{font-size:11px}
+}
