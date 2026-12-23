@@ -7,6 +7,8 @@ type Client={id:string;name:string;phone:string;source:string};
 type Order={id:string;clientId:string;program:string;date:string;start:string;duration:number;price:number;status:'lead'|'pending'|'confirmed'|'done'|'cancelled';staff:string;costume:string;location:string;teamId:string|null};
 type Payment={id:string;orderId:string;amount:number;date:string;kind:'payment'|'refund';note:string;createdBy:string|null;createdAt:string};
 type Expense={id:string;orderId:string|null;category:'props'|'animators'|'transport'|'other'|'dima_salary';amount:number;date:string;note:string;isVoided:boolean;voidReason:string;createdBy:string|null;createdAt:string;updatedBy:string|null;updatedAt:string};
+type ExpenseCategoryFilter=Expense['category']|'all';
+type ExpenseSort='date_desc'|'amount_desc'|'category';
 type AuditEvent={id:string;entityType:'expense'|'payment';entityId:string;action:string;actorId:string|null;occurredAt:string;before:Record<string,unknown>|null;after:Record<string,unknown>|null};
 type Profile={userId:string;name:string;role:string};
 type StaffPermission={userId:string;permission:string};
@@ -74,6 +76,8 @@ export default function Home(){
  const [expenseForm,setExpenseForm]=useState(false);const [editingExpenseId,setEditingExpenseId]=useState<string|null>(null);
  const [expense,setExpense]=useState({orderId:'',category:'props' as Expense['category'],amount:'',date:new Date().toISOString().slice(0,10),note:''});
  const [auditFilter,setAuditFilter]=useState<'all'|'expense'|'payment'>('all');
+ const [expenseCategoryFilter,setExpenseCategoryFilter]=useState<ExpenseCategoryFilter>('all');
+ const [expenseSort,setExpenseSort]=useState<ExpenseSort>('date_desc');
  const [staffEmail,setStaffEmail]=useState('');const [staffName,setStaffName]=useState('');
  const [stageNotes,setStageNotes]=useState<Record<string,string>>({});
  const [profileLoaded,setProfileLoaded]=useState(false);
@@ -147,6 +151,16 @@ export default function Home(){
  const expenseFor=(id:string)=>store.expenses.filter(e=>e.orderId===id&&!e.isVoided).reduce((s,e)=>s+e.amount,0);
  const actorName=(id:string|null)=>id?(store.profiles.find(p=>p.userId===id)?.name||('Пользователь '+id.slice(0,8))):'Неизвестно';
  const expenseLabels:Record<Expense['category'],string>={props:'Реквизит',animators:'Аниматоры',transport:'Транспорт',other:'Другие расходы',dima_salary:'Зарплата Димы'};
+ const visibleExpenses=store.expenses
+  .filter(e=>expenseCategoryFilter==='all'||e.category===expenseCategoryFilter)
+  .slice()
+  .sort((a,b)=>{
+   if(expenseSort==='amount_desc')return b.amount-a.amount||b.date.localeCompare(a.date);
+   if(expenseSort==='category')return expenseLabels[a.category].localeCompare(expenseLabels[b.category],'ru')||b.date.localeCompare(a.date);
+   return b.date.localeCompare(a.date)||b.createdAt.localeCompare(a.createdAt);
+  });
+ const visibleActiveExpenses=visibleExpenses.filter(e=>!e.isVoided);
+ const visibleExpensesSum=visibleActiveExpenses.reduce((sum,e)=>sum+e.amount,0);
  const paidFor=(id:string)=>store.payments.filter(p=>p.orderId===id).reduce((s,p)=>s+(p.kind==='refund'?-p.amount:p.amount),0);
  const nameOf=(id:string)=>store.clients.find(c=>c.id===id)?.name||'Клиент не найден';
  const orderInfo=(id:string)=>store.orders.find(o=>o.id===id);
@@ -385,7 +399,7 @@ export default function Home(){
  {store.profiles.map(p=><div className="staffCard" key={p.userId}><div className="sectionheading"><div><h4>{p.name}</h4><p className="muted">{p.role==='owner'?'Владелец':p.role==='manager'?'Менеджер':'Аниматор'} · {p.userId.slice(0,8)}</p></div></div>{p.role==='manager'&&<div className="permissionsGrid">{accessDefinitions.map(([permission,label])=><label key={permission} className="permissionItem"><input disabled={busy} type="checkbox" checked={store.permissions.some(x=>x.userId===p.userId&&x.permission===permission)} onChange={e=>void togglePermission(p.userId,permission,e.target.checked)}/><span>{label}</span></label>)}</div>}{p.role==='owner'&&<p className="hint">Полные права владельца. Управление владельцем недоступно из этого кабинета.</p>}</div>)}
  <h3>История предоставления прав</h3><div className="tablewrap"><table><thead><tr><th>Когда</th><th>Кому</th><th>Разрешение</th><th>Действие</th><th>Кто изменил</th></tr></thead><tbody>{store.permissionAudit.map(a=><tr key={a.id}><td>{new Date(a.occurredAt).toLocaleString('ru-RU',{timeZone:'Asia/Tashkent'})}</td><td>{actorName(a.userId)}</td><td>{accessDefinitions.find(([key])=>key===a.permission)?.[1]||a.permission}</td><td>{a.action==='GRANT'?'Выдано':'Отозвано'}</td><td>{actorName(a.actorId)}</td></tr>)}</tbody></table></div>
  </section>}
- {tab==='dashboard'&&<><div className="intro"><div><h2>Управление мероприятиями без хаоса</h2><p>Контролируйте заявки, бронирования, клиентов и оплаты в одном месте.</p></div><button className="primary" disabled={!can('orders.create')} onClick={()=>{setTab('orders');setOrderForm(true)}}><Plus size={18}/> Новый заказ</button></div><div className="stats"><Kpi label="Клиентов в базе" value={String(store.clients.length)} icon={<Users size={22}/>}/><Kpi label="Заказов" value={String(store.orders.length)} icon={<ClipboardList size={22}/>}/><Kpi label="Получено оплат · всё время" value={can('finance.view_payments')?money(totals.paid):'Нет доступа'} icon={<Wallet size={22}/>}/><Kpi label="Остаток по броням" value={can('finance.view_payments')?money(totals.remaining):'Нет доступа'} icon={<CalendarDays size={22}/>}/></div><FinanceDashboard expenses={store.expenses} payments={store.payments} orders={store.orders} clients={store.clients} canViewExpenses={can('finance.view_expenses')} canViewPayments={can('finance.view_payments')} onOpenExpenses={()=>setTab('expenses')}/><section className="panel"><div className="sectionheading"><h3>Ближайшие мероприятия</h3><button className="ghost" onClick={()=>setTab('calendar')}>Открыть календарь <ArrowRight size={16}/></button></div><OrderTable orders={store.orders.filter(o=>o.status!=='cancelled'&&o.status!=='done'&&executionStage(o.id)?.stage!=='performed').slice().sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start)).slice(0,6)} nameOf={nameOf} paidFor={paidFor} setStatus={setStatus} openDetail={setDetailId} canChangeStatus={can('orders.update_status')} canCancel={can('orders.cancel')} canComplete={can('orders.complete')}/></section></>}
+ {tab==='dashboard'&&<><div className="intro"><div><h2>Управление мероприятиями без хаоса</h2><p>Контролируйте заявки, бронирования, клиентов и оплаты в одном месте.</p></div><button className="primary" disabled={!can('orders.create')} onClick={()=>{setTab('orders');setOrderForm(true)}}><Plus size={18}/> Новый заказ</button></div><div className="stats"><Kpi label="Клиентов в базе" value={String(store.clients.length)} icon={<Users size={22}/>}/><Kpi label="Заказов" value={String(store.orders.length)} icon={<ClipboardList size={22}/>}/><Kpi label="Получено оплат · всё время" value={can('finance.view_payments')?money(totals.paid):'Нет доступа'} icon={<Wallet size={22}/>}/><Kpi label="Остаток по броням" value={can('finance.view_payments')?money(totals.remaining):'Нет доступа'} icon={<CalendarDays size={22}/>}/></div><FinanceDashboard expenses={store.expenses} payments={store.payments} orders={store.orders} clients={store.clients} canViewExpenses={can('finance.view_expenses')} canViewPayments={can('finance.view_payments')} categoryFilter={expenseCategoryFilter} onCategoryFilterChange={setExpenseCategoryFilter} onOpenExpenses={()=>setTab('expenses')}/><section className="panel"><div className="sectionheading"><h3>Ближайшие мероприятия</h3><button className="ghost" onClick={()=>setTab('calendar')}>Открыть календарь <ArrowRight size={16}/></button></div><OrderTable orders={store.orders.filter(o=>o.status!=='cancelled'&&o.status!=='done'&&executionStage(o.id)?.stage!=='performed').slice().sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start)).slice(0,6)} nameOf={nameOf} paidFor={paidFor} setStatus={setStatus} openDetail={setDetailId} canChangeStatus={can('orders.update_status')} canCancel={can('orders.cancel')} canComplete={can('orders.complete')}/></section></>}
  {tab==='clients'&&<section className="panel"><div className="sectionheading"><div><h3>Клиенты</h3><p className="muted">Контакты и источники обращений</p></div><button className="primary" disabled={!can('orders.create')} onClick={()=>setClientForm(true)}><Plus size={18}/> Добавить клиента</button></div><div className="tablewrap"><table><thead><tr><th>Клиент</th><th>Телефон</th><th>Источник</th><th>Заказов</th></tr></thead><tbody>{store.clients.map(c=><tr key={c.id}><td className="strong">{c.name}</td><td>{c.phone}</td><td>{c.source}</td><td>{store.orders.filter(o=>o.clientId===c.id).length}</td></tr>)}</tbody></table></div></section>}
  {tab==='orders'&&<section className="panel"><div className="sectionheading"><div><h3>Заказы и бронирования</h3><p className="muted">Все заявки и мероприятия</p></div><button className="primary" disabled={!can('orders.create')} onClick={()=>setOrderForm(true)}><Plus size={18}/> Новый заказ</button></div><div className="search"><Search size={17}/><input placeholder="Поиск по клиенту, программе, номеру" value={search} onChange={e=>setSearch(e.target.value)}/></div><OrderTable orders={displayedOrders} nameOf={nameOf} paidFor={paidFor} setStatus={setStatus} openDetail={setDetailId} canChangeStatus={can('orders.update_status')} canCancel={can('orders.cancel')} canComplete={can('orders.complete')}/></section>}
  {tab==='calendar'&&<section className="panel"><div className="sectionheading"><div><h3>Календарь мероприятий</h3><p className="muted">Планирование заказов по дням</p></div><input aria-label="Месяц" type="month" value={month} onChange={e=>setMonth(e.target.value)}/></div><div className="calendar">{['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(d=><div className="dayhead" key={d}>{d}</div>)}{Array.from({length:offset},(_,i)=><div key={'x'+i} className="day empty"/>)}{Array.from({length:daysInMonth},(_,i)=>{const d=`${month}-${String(i+1).padStart(2,'0')}`;const events=store.orders.filter(o=>o.date===d&&o.status!=='cancelled');return <div className="day" key={d}><span className="daynum">{i+1}</span>{events.map(o=><button type="button" className="event eventButton" onClick={()=>setDetailId(o.id)} key={o.id} title={`${nameOf(o.clientId)} — ${o.program}`}>{o.start} {o.program} · {characterNames(o)||o.costume||"Без персонажа"} · {teamName(o.teamId)}</button>)}</div>})}</div></section>}
@@ -394,7 +408,27 @@ export default function Home(){
  {tab==='notifications'&&<section className="panel"><div className="sectionheading"><div><h3>Telegram-напоминания</h3><p className="muted">Каждый день в 08:00 по времени Узбекистана — менеджеру все мероприятия, аниматору только его команду.</p></div></div><p className="hint">Получатель должен сначала написать вашему Telegram-боту /start. Вносите только проверенные цифровые chat ID. Отправка включится после настройки токена и CRON_SECRET в Vercel.</p><form className="form recipientForm" onSubmit={addRecipient}><Field label="Имя получателя"><input required value={recipientDraft.name} onChange={e=>setRecipientDraft({...recipientDraft,name:e.target.value})}/></Field><Field label="Роль"><select value={recipientDraft.role} onChange={e=>setRecipientDraft({...recipientDraft,role:e.target.value as 'manager'|'animator'})}><option value="manager">Менеджер (все заказы)</option><option value="animator">Аниматор (заказы команды)</option></select></Field>{recipientDraft.role==='animator'&&<Field label="Команда"><select required value={recipientDraft.teamId} onChange={e=>setRecipientDraft({...recipientDraft,teamId:e.target.value})}><option value="">Выберите команду</option>{store.teams.filter(t=>t.active).map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</select></Field>}<Field label="Telegram Chat ID"><input required pattern="-?[0-9]+" value={recipientDraft.chatId} onChange={e=>setRecipientDraft({...recipientDraft,chatId:e.target.value})} placeholder="Например: 123456789"/></Field><button className="primary" type="submit" disabled={busy}>Добавить получателя</button></form><div className="tablewrap"><table><thead><tr><th>Получатель</th><th>Роль</th><th>Команда</th><th>Состояние</th><th></th></tr></thead><tbody>{store.recipients.map(r=><tr key={r.id}><td>{r.name}</td><td>{r.role==='manager'?'Менеджер':'Аниматор'}</td><td>{r.teamId?teamName(r.teamId):'Все мероприятия'}</td><td>{r.active?'Активен':'Отключён'}</td><td>{r.active&&<button className="ghost" onClick={()=>disableRecipient(r.id)}>Отключить</button>}</td></tr>)}</tbody></table></div></section>}
  {tab==='expenses'&&<section className="panel"><div className="sectionheading"><div><h3>Расходы по заказам</h3><p className="muted">Реквизит · Аниматоры · Транспорт · Другие расходы · Зарплата Димы. Зарплата учитывается отдельно от заказов.</p></div><button className="primary" disabled={!can('finance.create_expense')} onClick={()=>{setEditingExpenseId(null);setExpense({orderId:'',category:'props',amount:'',date:new Date().toISOString().slice(0,10),note:''});setExpenseForm(true)}}><Plus size={18}/> Добавить расход</button></div>
  <div className="stats compact"><Kpi label="Всего расходов" value={money(expenseTotal)}/><Kpi label="Поступило оплат" value={money(totals.paid)}/><Kpi label="Денежный результат" value={money(totals.paid-expenseTotal)}/><Kpi label="Зарплата Димы" value={money(store.expenses.filter(x=>x.category==='dima_salary'&&!x.isVoided).reduce((sum,x)=>sum+x.amount,0))}/></div>
- <div className="tablewrap"><table><thead><tr><th>Дата</th><th>Клиент / мероприятие</th><th>Категория</th><th>Сумма</th><th>Примечание</th><th>Кто внёс</th><th>Статус / действие</th></tr></thead><tbody>{store.expenses.map(x=><tr key={x.id}><td>{x.date}</td><td>{x.orderId?<><button className="orderLink" onClick={()=>setDetailId(x.orderId!)}>{nameOf(orderInfo(x.orderId!)?.clientId||'')}</button><small>{orderInfo(x.orderId!)?.location||'Место не указано'}</small></>:<strong>Общие расходы · Зарплата Димы</strong>}</td><td>{expenseLabels[x.category]}</td><td className="strong">{money(x.amount)}</td><td>{x.note||'—'}</td><td>{actorName(x.createdBy)}<small>{new Date(x.createdAt).toLocaleString('ru-RU',{timeZone:'Asia/Tashkent'})}</small></td><td>{x.isVoided?<span className="resourceArchived">Отменён: {x.voidReason}</span>:<div className="expenseActions"><button disabled={!can('finance.edit_expense')||(x.category==='dima_salary'&&!isOwner)} onClick={()=>beginExpenseEdit(x)}>Изменить</button><button disabled={!can('finance.void_expense')} onClick={()=>void voidExpense(x)}>Отменить</button></div>}</td></tr>)}</tbody></table>{store.expenses.length===0&&<Empty label="Расходов пока нет"/>}</div></section>}
+ <div className="expenseFilterBar">
+  <label className="expenseFilterField"><span>Тип расходов</span>
+   <select aria-label="Фильтр расходов по типу" value={expenseCategoryFilter} onChange={e=>setExpenseCategoryFilter(e.target.value as ExpenseCategoryFilter)}>
+    <option value="all">Все категории</option>
+    {(Object.keys(expenseLabels) as Expense['category'][]).map(key=><option key={key} value={key}>{expenseLabels[key]}</option>)}
+   </select>
+  </label>
+  <label className="expenseFilterField"><span>Сортировать</span>
+   <select aria-label="Сортировка расходов" value={expenseSort} onChange={e=>setExpenseSort(e.target.value as ExpenseSort)}>
+    <option value="date_desc">Сначала новые</option>
+    <option value="amount_desc">Сначала крупные суммы</option>
+    <option value="category">По категориям</option>
+   </select>
+  </label>
+  <div className="expenseFilterTotal">
+   <span>Показано {visibleExpenses.length} записей · действующих {visibleActiveExpenses.length}</span>
+   <strong>{money(visibleExpensesSum)}</strong>
+  </div>
+  {(expenseCategoryFilter!=='all'||expenseSort!=='date_desc')&&<button type="button" className="ghost" onClick={()=>{setExpenseCategoryFilter('all');setExpenseSort('date_desc')}}>Сбросить</button>}
+ </div>
+ <div className="tablewrap"><table><thead><tr><th>Дата</th><th>Клиент / мероприятие</th><th>Категория</th><th>Сумма</th><th>Примечание</th><th>Кто внёс</th><th>Статус / действие</th></tr></thead><tbody>{visibleExpenses.map(x=><tr key={x.id}><td>{x.date}</td><td>{x.orderId?<><button className="orderLink" onClick={()=>setDetailId(x.orderId!)}>{nameOf(orderInfo(x.orderId!)?.clientId||'')}</button><small>{orderInfo(x.orderId!)?.location||'Место не указано'}</small></>:<strong>Общие расходы · Зарплата Димы</strong>}</td><td>{expenseLabels[x.category]}</td><td className="strong">{money(x.amount)}</td><td>{x.note||'—'}</td><td>{actorName(x.createdBy)}<small>{new Date(x.createdAt).toLocaleString('ru-RU',{timeZone:'Asia/Tashkent'})}</small></td><td>{x.isVoided?<span className="resourceArchived">Отменён: {x.voidReason}</span>:<div className="expenseActions"><button disabled={!can('finance.edit_expense')||(x.category==='dima_salary'&&!isOwner)} onClick={()=>beginExpenseEdit(x)}>Изменить</button><button disabled={!can('finance.void_expense')} onClick={()=>void voidExpense(x)}>Отменить</button></div>}</td></tr>)}</tbody></table>{visibleExpenses.length===0&&<Empty label={expenseCategoryFilter==='all'?'Расходов пока нет':'По выбранной категории расходов нет'}/>}</div></section>}
  {tab==='audit'&&<section className="panel"><div className="sectionheading"><div><h3>История финансовых операций</h3><p className="muted">Кто и когда создал платёж или изменил расход. Журнал формируется триггерами Supabase.</p></div><select value={auditFilter} onChange={e=>setAuditFilter(e.target.value as typeof auditFilter)}><option value="all">Все операции</option><option value="expense">Только расходы</option><option value="payment">Только платежи</option></select></div><div className="tablewrap"><table><thead><tr><th>Дата и время (UZT)</th><th>Сотрудник</th><th>Операция</th><th>Заказ</th><th>Было</th><th>Стало</th></tr></thead><tbody>{store.audit.filter(a=>auditFilter==='all'||a.entityType===auditFilter).map(a=>{const before=a.before;const after=a.after;const orderId=String(after?.order_id||before?.order_id||'');return <tr key={a.id}><td>{new Date(a.occurredAt).toLocaleString('ru-RU',{timeZone:'Asia/Tashkent'})}</td><td>{actorName(a.actorId)}</td><td>{a.entityType==='payment'?'Платёж':'Расход'} · {a.action==='INSERT'?'Создание':a.action==='UPDATE'?'Изменение':a.action}</td><td><button className="orderLink" onClick={()=>setDetailId(orderId)}>{nameOf(orderInfo(orderId)?.clientId||'')}</button></td><td>{before?<><strong>{money(Number(before.amount_uzs||0))}</strong><small>{String(before.category||before.kind||'')} · {String(before.note||'')}{before.is_voided?' · отменён':''}</small></>:'—'}</td><td>{after?<><strong>{money(Number(after.amount_uzs||0))}</strong><small>{String(after.category||after.kind||'')} · {String(after.note||'')}{after.is_voided?' · отменён':''}</small></>:'—'}</td></tr>})}</tbody></table>{store.audit.length===0&&<Empty label="Операций пока нет"/>}</div><p className="hint">Показаны последние 500 событий. Ранее созданные платежи не будут автоматически добавлены в журнал изменений, но автор записи сохранён.</p></section>}
  {tab==='payments'&&<section className="panel"><div className="sectionheading"><div><h3>Учёт платежей</h3><p className="muted">Поступления, возвраты и история операций</p></div><button className="primary" disabled={!can('finance.record_payment')&&!can('finance.record_refund')} onClick={()=>{setPayment({...payment,kind:'payment'});setPaymentForm(true)}}><Plus size={18}/> Записать платёж</button></div><div className="stats compact"><Kpi label="Поступления за всё время" value={money(store.payments.filter(p=>p.kind==='payment').reduce((s,p)=>s+p.amount,0))}/><Kpi label="Возвраты" value={money(store.payments.filter(p=>p.kind==='refund').reduce((s,p)=>s+p.amount,0))}/><Kpi label="Чистое поступление" value={money(totals.paid)}/></div><div className="tablewrap"><table><thead><tr><th>Дата</th><th>Заказ</th><th>Клиент</th><th>Место мероприятия</th><th>Тип</th><th>Сумма</th><th>Примечание</th><th>Принял сотрудник</th></tr></thead><tbody>{store.payments.map(p=><tr key={p.id}><td>{p.date}</td><td>{p.orderId}</td><td>{nameOf(orderInfo(p.orderId)?.clientId||'')}</td><td>{orderInfo(p.orderId)?.location||'Не указано'}</td><td>{p.kind==='payment'?'Оплата':'Возврат'}</td><td className="strong">{p.kind==='refund'?'-':''}{money(p.amount)}</td><td>{p.note||'—'}</td><td>{actorName(p.createdBy)}<small>{new Date(p.createdAt).toLocaleString('ru-RU',{timeZone:'Asia/Tashkent'})}</small></td></tr>)}</tbody></table>{store.payments.length===0&&<Empty label="Платежей пока нет"/>}</div></section>}
  </main>
@@ -475,9 +509,10 @@ function FinanceDonut({title,subtitle,slices}:{
  </article>;
 }
 
-function FinanceDashboard({expenses,payments,orders,clients,canViewExpenses,canViewPayments,onOpenExpenses}:{
+function FinanceDashboard({expenses,payments,orders,clients,canViewExpenses,canViewPayments,categoryFilter,onCategoryFilterChange,onOpenExpenses}:{
  expenses:Expense[];payments:Payment[];orders:Order[];clients:Client[];
- canViewExpenses:boolean;canViewPayments:boolean;onOpenExpenses:()=>void
+ canViewExpenses:boolean;canViewPayments:boolean;categoryFilter:ExpenseCategoryFilter;
+ onCategoryFilterChange:(category:ExpenseCategoryFilter)=>void;onOpenExpenses:()=>void
 }){
  if(!canViewExpenses&&!canViewPayments)return null;
 
@@ -501,23 +536,32 @@ function FinanceDashboard({expenses,payments,orders,clients,canViewExpenses,canV
     <h3>Финансовый дашборд</h3>
     <p>Два отдельных отчёта: за текущий календарный месяц и за всё время. Периоды не смешиваются.</p>
    </div>
+   {canViewExpenses&&<label className="financeExpenseFilter"><span>Тип расходов</span>
+    <select value={categoryFilter} aria-label="Тип расходов для обеих финансовых диаграмм"
+     onChange={e=>onCategoryFilterChange(e.target.value as ExpenseCategoryFilter)}>
+     <option value="all">Все категории</option>
+     {(Object.keys(categoryNames) as Expense['category'][]).map(key=><option key={key} value={key}>{categoryNames[key]}</option>)}
+    </select>
+   </label>}
   </div>
   <div className="financePeriodSections">
    {periods.map(period=>{
     const isMonth=period==='month';
     const inPeriod=(date:string)=>!isMonth||(date>=firstDayOfMonth&&date<=today);
     const periodExpenses=canViewExpenses?expenses.filter(e=>!e.isVoided&&inPeriod(e.date)):[];
+    const chartExpenses=categoryFilter==='all'?periodExpenses:periodExpenses.filter(e=>e.category===categoryFilter);
+    const chartExpensesSum=chartExpenses.reduce((sum,e)=>sum+e.amount,0);
     const periodPayments=canViewPayments?payments.filter(p=>inPeriod(p.date)):[];
     const expenseSum=periodExpenses.reduce((sum,e)=>sum+e.amount,0);
     const receipts=periodPayments.reduce((sum,p)=>sum+(p.kind==='refund'?-p.amount:p.amount),0);
     const result=receipts-expenseSum;
     const categories:FinanceSlice[]=(Object.keys(categoryNames) as Expense['category'][])
      .map(key=>({key,label:categoryNames[key],color:financeCategoryColors[key],
-      amount:periodExpenses.filter(e=>e.category===key).reduce((sum,e)=>sum+e.amount,0)}))
+      amount:chartExpenses.filter(e=>e.category===key).reduce((sum,e)=>sum+e.amount,0)}))
      .filter(slice=>slice.amount>0)
      .sort((a,b)=>b.amount-a.amount);
     const totalsByOrder=new Map<string,number>();
-    for(const exp of periodExpenses){
+    for(const exp of chartExpenses){
      if(exp.orderId)totalsByOrder.set(exp.orderId,(totalsByOrder.get(exp.orderId)||0)+exp.amount);
     }
     const topOrders=[...totalsByOrder].sort((a,b)=>b[1]-a[1]);
@@ -526,7 +570,7 @@ function FinanceDashboard({expenses,payments,orders,clients,canViewExpenses,canV
     }));
     const others=topOrders.slice(4).reduce((sum,[,amount])=>sum+amount,0);
     if(others>0)orderSlices.push({key:'other-orders',label:'Остальные заказы',amount:others,color:orderColors[4]});
-    const generalExpenses=periodExpenses.filter(e=>!e.orderId).reduce((sum,e)=>sum+e.amount,0);
+    const generalExpenses=chartExpenses.filter(e=>!e.orderId).reduce((sum,e)=>sum+e.amount,0);
     if(generalExpenses>0)orderSlices.push({key:'general-expenses',label:'Общие расходы · зарплата',amount:generalExpenses,color:'#F06C53'});
 
     return <section className={'financePeriodSection '+(isMonth?'financePeriodMonth':'financePeriodLifetime')}
@@ -555,15 +599,21 @@ function FinanceDashboard({expenses,payments,orders,clients,canViewExpenses,canV
        <small>{receipts>0?'Расходы относительно поступлений':'Нет положительных поступлений'}</small></div>}
      </div>
 
-     {canViewExpenses&&<div className="financeChartsGrid">
-      <FinanceDonut title="Куда уходят деньги" subtitle="Распределение расходов по категориям" slices={categories}/>
-      <FinanceDonut title="Расходы по мероприятиям" subtitle="Четыре крупнейших заказа, остальные и зарплата" slices={orderSlices}/>
-     </div>}
+     {canViewExpenses&&<>
+      {categoryFilter!=='all'&&<div className="financeFilterNotice">
+       <span>Показан тип: <strong>{categoryNames[categoryFilter]}</strong></span>
+       <span>{chartExpenses.length} расходов · <strong>{money(chartExpensesSum)}</strong> из общих {money(expenseSum)}</span>
+      </div>}
+      <div className="financeChartsGrid">
+       <FinanceDonut title="Куда уходят деньги" subtitle={categoryFilter==='all'?'Распределение расходов по категориям':'Выбранная категория расходов'} slices={categories}/>
+       <FinanceDonut title="Расходы по мероприятиям" subtitle="Четыре крупнейших заказа, остальные и зарплата" slices={orderSlices}/>
+      </div>
+     </>}
     </section>;
    })}
   </div>
   <div className="financeDashboardFooter">
-   <p>Отменённые расходы исключены. В ежемесячном отчёте учитываются операции с 1-го числа по сегодня (время Ташкента).
+   <p>Фильтр типов влияет на круговые диаграммы и таблицу расходов; общие финансовые показатели остаются неизменными. Отменённые расходы исключены. Месячный отчёт — с 1-го числа по сегодня (время Ташкента).
     {canViewPayments&&canViewExpenses?' Денежный результат — это поступления минус расходы, не бухгалтерская прибыль.':''}</p>
    {canViewExpenses&&<button className="ghost" type="button" onClick={onOpenExpenses}>Все расходы <ArrowRight size={15}/></button>}
   </div>
