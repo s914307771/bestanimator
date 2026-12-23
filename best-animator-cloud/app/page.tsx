@@ -385,7 +385,7 @@ export default function Home(){
  {store.profiles.map(p=><div className="staffCard" key={p.userId}><div className="sectionheading"><div><h4>{p.name}</h4><p className="muted">{p.role==='owner'?'Владелец':p.role==='manager'?'Менеджер':'Аниматор'} · {p.userId.slice(0,8)}</p></div></div>{p.role==='manager'&&<div className="permissionsGrid">{accessDefinitions.map(([permission,label])=><label key={permission} className="permissionItem"><input disabled={busy} type="checkbox" checked={store.permissions.some(x=>x.userId===p.userId&&x.permission===permission)} onChange={e=>void togglePermission(p.userId,permission,e.target.checked)}/><span>{label}</span></label>)}</div>}{p.role==='owner'&&<p className="hint">Полные права владельца. Управление владельцем недоступно из этого кабинета.</p>}</div>)}
  <h3>История предоставления прав</h3><div className="tablewrap"><table><thead><tr><th>Когда</th><th>Кому</th><th>Разрешение</th><th>Действие</th><th>Кто изменил</th></tr></thead><tbody>{store.permissionAudit.map(a=><tr key={a.id}><td>{new Date(a.occurredAt).toLocaleString('ru-RU',{timeZone:'Asia/Tashkent'})}</td><td>{actorName(a.userId)}</td><td>{accessDefinitions.find(([key])=>key===a.permission)?.[1]||a.permission}</td><td>{a.action==='GRANT'?'Выдано':'Отозвано'}</td><td>{actorName(a.actorId)}</td></tr>)}</tbody></table></div>
  </section>}
- {tab==='dashboard'&&<><div className="intro"><div><h2>Управление мероприятиями без хаоса</h2><p>Контролируйте заявки, бронирования, клиентов и оплаты в одном месте.</p></div><button className="primary" disabled={!can('orders.create')} onClick={()=>{setTab('orders');setOrderForm(true)}}><Plus size={18}/> Новый заказ</button></div><div className="stats"><Kpi label="Клиентов в базе" value={String(store.clients.length)} icon={<Users size={22}/>}/><Kpi label="Заказов" value={String(store.orders.length)} icon={<ClipboardList size={22}/>}/><Kpi label="Получено оплат" value={can('finance.view_payments')?money(totals.paid):'Нет доступа'} icon={<Wallet size={22}/>}/><Kpi label="Остаток по броням" value={can('finance.view_payments')?money(totals.remaining):'Нет доступа'} icon={<CalendarDays size={22}/>}/></div><FinanceDashboard expenses={store.expenses} payments={store.payments} orders={store.orders} clients={store.clients} canViewExpenses={can('finance.view_expenses')} canViewPayments={can('finance.view_payments')} onOpenExpenses={()=>setTab('expenses')}/><section className="panel"><div className="sectionheading"><h3>Ближайшие мероприятия</h3><button className="ghost" onClick={()=>setTab('calendar')}>Открыть календарь <ArrowRight size={16}/></button></div><OrderTable orders={store.orders.filter(o=>o.status!=='cancelled'&&o.status!=='done'&&executionStage(o.id)?.stage!=='performed').slice().sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start)).slice(0,6)} nameOf={nameOf} paidFor={paidFor} setStatus={setStatus} openDetail={setDetailId} canChangeStatus={can('orders.update_status')} canCancel={can('orders.cancel')} canComplete={can('orders.complete')}/></section></>}
+ {tab==='dashboard'&&<><div className="intro"><div><h2>Управление мероприятиями без хаоса</h2><p>Контролируйте заявки, бронирования, клиентов и оплаты в одном месте.</p></div><button className="primary" disabled={!can('orders.create')} onClick={()=>{setTab('orders');setOrderForm(true)}}><Plus size={18}/> Новый заказ</button></div><div className="stats"><Kpi label="Клиентов в базе" value={String(store.clients.length)} icon={<Users size={22}/>}/><Kpi label="Заказов" value={String(store.orders.length)} icon={<ClipboardList size={22}/>}/><Kpi label="Получено оплат · всё время" value={can('finance.view_payments')?money(totals.paid):'Нет доступа'} icon={<Wallet size={22}/>}/><Kpi label="Остаток по броням" value={can('finance.view_payments')?money(totals.remaining):'Нет доступа'} icon={<CalendarDays size={22}/>}/></div><FinanceDashboard expenses={store.expenses} payments={store.payments} orders={store.orders} clients={store.clients} canViewExpenses={can('finance.view_expenses')} canViewPayments={can('finance.view_payments')} onOpenExpenses={()=>setTab('expenses')}/><section className="panel"><div className="sectionheading"><h3>Ближайшие мероприятия</h3><button className="ghost" onClick={()=>setTab('calendar')}>Открыть календарь <ArrowRight size={16}/></button></div><OrderTable orders={store.orders.filter(o=>o.status!=='cancelled'&&o.status!=='done'&&executionStage(o.id)?.stage!=='performed').slice().sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start)).slice(0,6)} nameOf={nameOf} paidFor={paidFor} setStatus={setStatus} openDetail={setDetailId} canChangeStatus={can('orders.update_status')} canCancel={can('orders.cancel')} canComplete={can('orders.complete')}/></section></>}
  {tab==='clients'&&<section className="panel"><div className="sectionheading"><div><h3>Клиенты</h3><p className="muted">Контакты и источники обращений</p></div><button className="primary" disabled={!can('orders.create')} onClick={()=>setClientForm(true)}><Plus size={18}/> Добавить клиента</button></div><div className="tablewrap"><table><thead><tr><th>Клиент</th><th>Телефон</th><th>Источник</th><th>Заказов</th></tr></thead><tbody>{store.clients.map(c=><tr key={c.id}><td className="strong">{c.name}</td><td>{c.phone}</td><td>{c.source}</td><td>{store.orders.filter(o=>o.clientId===c.id).length}</td></tr>)}</tbody></table></div></section>}
  {tab==='orders'&&<section className="panel"><div className="sectionheading"><div><h3>Заказы и бронирования</h3><p className="muted">Все заявки и мероприятия</p></div><button className="primary" disabled={!can('orders.create')} onClick={()=>setOrderForm(true)}><Plus size={18}/> Новый заказ</button></div><div className="search"><Search size={17}/><input placeholder="Поиск по клиенту, программе, номеру" value={search} onChange={e=>setSearch(e.target.value)}/></div><OrderTable orders={displayedOrders} nameOf={nameOf} paidFor={paidFor} setStatus={setStatus} openDetail={setDetailId} canChangeStatus={can('orders.update_status')} canCancel={can('orders.cancel')} canComplete={can('orders.complete')}/></section>}
  {tab==='calendar'&&<section className="panel"><div className="sectionheading"><div><h3>Календарь мероприятий</h3><p className="muted">Планирование заказов по дням</p></div><input aria-label="Месяц" type="month" value={month} onChange={e=>setMonth(e.target.value)}/></div><div className="calendar">{['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(d=><div className="dayhead" key={d}>{d}</div>)}{Array.from({length:offset},(_,i)=><div key={'x'+i} className="day empty"/>)}{Array.from({length:daysInMonth},(_,i)=>{const d=`${month}-${String(i+1).padStart(2,'0')}`;const events=store.orders.filter(o=>o.date===d&&o.status!=='cancelled');return <div className="day" key={d}><span className="daynum">{i+1}</span>{events.map(o=><button type="button" className="event eventButton" onClick={()=>setDetailId(o.id)} key={o.id} title={`${nameOf(o.clientId)} — ${o.program}`}>{o.start} {o.program} · {characterNames(o)||o.costume||"Без персонажа"} · {teamName(o.teamId)}</button>)}</div>})}</div></section>}
@@ -433,7 +433,7 @@ function Field({label,children}:{label:string;children:React.ReactNode}){return 
 function Modal({title,children,close}:{title:string;children:React.ReactNode;close:()=>void}){return <div className="overlay" onMouseDown={e=>{if(e.target===e.currentTarget)close()}}><div className="modal"><div className="modalhead"><h3>{title}</h3><button onClick={close} aria-label="Закрыть">×</button></div>{children}</div></div>}
 function Empty({label}:{label:string}){return <div className="emptymsg"><CheckCircle2 size={24}/><span>{label}</span></div>}
 
-type FinancePeriod = '7d'|'30d'|'90d'|'month'|'all';
+type FinancePeriod = 'month'|'all';
 type FinanceSlice = {key:string;label:string;amount:number;color:string};
 
 const financeCategoryColors:Record<Expense['category'],string>={
@@ -479,83 +479,94 @@ function FinanceDashboard({expenses,payments,orders,clients,canViewExpenses,canV
  expenses:Expense[];payments:Payment[];orders:Order[];clients:Client[];
  canViewExpenses:boolean;canViewPayments:boolean;onOpenExpenses:()=>void
 }){
- const [period,setPeriod]=useState<FinancePeriod>('30d');
  if(!canViewExpenses&&!canViewPayments)return null;
+
+ // All calendar boundaries are calculated in Uzbekistan time, not in the browser's timezone.
  const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tashkent',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
- let start='';
- if(period==='month')start=today.slice(0,7)+'-01';
- else if(period!=='all'){
-  const days=period==='7d'?7:period==='30d'?30:90;
-  const dateMs=Date.parse(today+'T00:00:00Z')-(days-1)*86400000;
-  start=new Date(dateMs).toISOString().slice(0,10);
- }
- const withinPeriod=(date:string)=>period==='all'||(date>=start&&date<=today);
- const periodExpenses=canViewExpenses?expenses.filter(e=>!e.isVoided&&withinPeriod(e.date)):[];
- const periodPayments=canViewPayments?payments.filter(p=>withinPeriod(p.date)):[];
- const expenseSum=periodExpenses.reduce((sum,e)=>sum+e.amount,0);
- const receipts=periodPayments.reduce((sum,p)=>sum+(p.kind==='refund'?-p.amount:p.amount),0);
- const remaining=receipts-expenseSum;
+ const firstDayOfMonth=today.slice(0,7)+'-01';
+ const monthName=new Intl.DateTimeFormat('ru-RU',{timeZone:'Asia/Tashkent',month:'long',year:'numeric'}).format(new Date());
  const categoryNames:Record<Expense['category'],string>={
   animators:'Аниматоры',props:'Реквизит',transport:'Транспорт',other:'Другие расходы',dima_salary:'Зарплата Димы'
  };
- const categories=(Object.keys(categoryNames) as Expense['category'][])
-  .map(key=>({key,label:categoryNames[key],color:financeCategoryColors[key],
-   amount:periodExpenses.filter(e=>e.category===key).reduce((sum,e)=>sum+e.amount,0)}))
-  .sort((a,b)=>b.amount-a.amount);
  const orderNames=new Map(orders.map(order=>{
   const client=clients.find(c=>c.id===order.clientId);
   return [order.id,(client?.name||order.program)+' · '+order.date] as const;
  }));
- const totalsByOrder=new Map<string,number>();
- for(const exp of periodExpenses){if(exp.orderId)totalsByOrder.set(exp.orderId,(totalsByOrder.get(exp.orderId)||0)+exp.amount)}
- const topOrders=[...totalsByOrder].sort((a,b)=>b[1]-a[1]);
  const orderColors=['#8254D5','#D82F96','#16A4B7','#F3A83F','#9BA6BD'];
- const orderSlices:FinanceSlice[]=topOrders.slice(0,4).map(([id,amount],i)=>({
-  key:id,label:orderNames.get(id)||'Заказ '+id.slice(0,8),amount,color:orderColors[i]
- }));
- const others=topOrders.slice(4).reduce((sum,[,amount])=>sum+amount,0);
- if(others>0)orderSlices.push({key:'other-orders',label:'Остальные заказы',amount:others,color:orderColors[4]});
- const generalExpenses=periodExpenses.filter(exp=>!exp.orderId).reduce((sum,exp)=>sum+exp.amount,0);
- if(generalExpenses>0)orderSlices.push({key:'general-expenses',label:'Общие расходы · зарплата',amount:generalExpenses,color:'#F06C53'});
+ const periods:FinancePeriod[]=['month','all'];
+
  return <section className="panel financeDashboard" aria-label="Финансовый дашборд">
   <div className="financeDashboardHeader">
    <div><span className="financeEyebrow">DOUBLE BUBBLE SHOW · ФИНАНСЫ</span>
-    <h3>Финансовый дашборд</h3><p>Откуда приходят деньги и на что они расходуются</p>
+    <h3>Финансовый дашборд</h3>
+    <p>Два отдельных отчёта: за текущий календарный месяц и за всё время. Периоды не смешиваются.</p>
    </div>
-   <label className="financePeriodControl">Период
-    <select value={period} onChange={e=>setPeriod(e.target.value as FinancePeriod)} aria-label="Период финансовой аналитики">
-     <option value="7d">Последние 7 дней</option>
-     <option value="30d">Последние 30 дней</option>
-     <option value="90d">Последние 90 дней</option>
-     <option value="month">Этот месяц</option>
-     <option value="all">За всё время</option>
-    </select>
-   </label>
   </div>
-  <div className="financeSummaryGrid">
-   {canViewPayments&&<div className="financeSummaryCard"><span>Получено оплат</span>
-    <strong>{money(receipts)}</strong><small>За вычетом возвратов · {periodPayments.length} операций</small></div>}
-   {canViewExpenses&&<div className="financeSummaryCard"><span>Потрачено</span>
-    <strong>{money(expenseSum)}</strong><small>{periodExpenses.length} действующих расходов</small></div>}
-   {canViewPayments&&canViewExpenses&&<div className="financeSummaryCard financeSummaryResult">
-    <span>Денежный результат</span><strong className={remaining<0?'financeNegative':'financePositive'}>{money(remaining)}</strong>
-    <small>Получено минус расходы</small></div>}
-   {canViewPayments&&canViewExpenses&&<div className="financeSummaryCard">
-    <span>Доля расходов от поступлений</span>
-    <strong>{receipts>0?(100*expenseSum/receipts).toFixed(1).replace('.',',')+'%':'—'}</strong>
-    <small>{receipts>0?'Сколько потрачено от полученной суммы':'Нет положительных поступлений'}</small></div>}
+  <div className="financePeriodSections">
+   {periods.map(period=>{
+    const isMonth=period==='month';
+    const inPeriod=(date:string)=>!isMonth||(date>=firstDayOfMonth&&date<=today);
+    const periodExpenses=canViewExpenses?expenses.filter(e=>!e.isVoided&&inPeriod(e.date)):[];
+    const periodPayments=canViewPayments?payments.filter(p=>inPeriod(p.date)):[];
+    const expenseSum=periodExpenses.reduce((sum,e)=>sum+e.amount,0);
+    const receipts=periodPayments.reduce((sum,p)=>sum+(p.kind==='refund'?-p.amount:p.amount),0);
+    const result=receipts-expenseSum;
+    const categories:FinanceSlice[]=(Object.keys(categoryNames) as Expense['category'][])
+     .map(key=>({key,label:categoryNames[key],color:financeCategoryColors[key],
+      amount:periodExpenses.filter(e=>e.category===key).reduce((sum,e)=>sum+e.amount,0)}))
+     .filter(slice=>slice.amount>0)
+     .sort((a,b)=>b.amount-a.amount);
+    const totalsByOrder=new Map<string,number>();
+    for(const exp of periodExpenses){
+     if(exp.orderId)totalsByOrder.set(exp.orderId,(totalsByOrder.get(exp.orderId)||0)+exp.amount);
+    }
+    const topOrders=[...totalsByOrder].sort((a,b)=>b[1]-a[1]);
+    const orderSlices:FinanceSlice[]=topOrders.slice(0,4).map(([id,amount],i)=>({
+     key:id,label:orderNames.get(id)||'Заказ '+id.slice(0,8),amount,color:orderColors[i]
+    }));
+    const others=topOrders.slice(4).reduce((sum,[,amount])=>sum+amount,0);
+    if(others>0)orderSlices.push({key:'other-orders',label:'Остальные заказы',amount:others,color:orderColors[4]});
+    const generalExpenses=periodExpenses.filter(e=>!e.orderId).reduce((sum,e)=>sum+e.amount,0);
+    if(generalExpenses>0)orderSlices.push({key:'general-expenses',label:'Общие расходы · зарплата',amount:generalExpenses,color:'#F06C53'});
+
+    return <section className={'financePeriodSection '+(isMonth?'financePeriodMonth':'financePeriodLifetime')}
+     key={period} aria-label={isMonth?'Финансы за текущий месяц':'Финансы за всё время'}>
+     <div className="financePeriodHeading">
+      <div className="financePeriodIdentity">
+       <span className="financePeriodIndex">{isMonth?'01':'02'}</span>
+       <div><h4>{isMonth?'Этот месяц':'За всё время'}</h4>
+        <p>{isMonth?monthName+' · '+firstDayOfMonth+' — '+today:'Все зарегистрированные оплаты и действующие расходы'}</p>
+       </div>
+      </div>
+      <span className="financePeriodTag">{isMonth?'Текущий период':'Вся история'}</span>
+     </div>
+
+     <div className="financeSummaryGrid">
+      {canViewPayments&&<div className="financeSummaryCard"><span>Получено оплат</span>
+       <strong>{money(receipts)}</strong><small>За вычетом возвратов · {periodPayments.length} операций</small></div>}
+      {canViewExpenses&&<div className="financeSummaryCard"><span>Потрачено</span>
+       <strong>{money(expenseSum)}</strong><small>{periodExpenses.length} действующих расходов</small></div>}
+      {canViewPayments&&canViewExpenses&&<div className="financeSummaryCard financeSummaryResult">
+       <span>Денежный результат</span><strong className={result<0?'financeNegative':'financePositive'}>{money(result)}</strong>
+       <small>Поступления минус расходы</small></div>}
+      {canViewPayments&&canViewExpenses&&<div className="financeSummaryCard">
+       <span>Доля расходов от поступлений</span>
+       <strong>{receipts>0?(100*expenseSum/receipts).toFixed(1).replace('.',',')+'%':'—'}</strong>
+       <small>{receipts>0?'Расходы относительно поступлений':'Нет положительных поступлений'}</small></div>}
+     </div>
+
+     {canViewExpenses&&<div className="financeChartsGrid">
+      <FinanceDonut title="Куда уходят деньги" subtitle="Распределение расходов по категориям" slices={categories}/>
+      <FinanceDonut title="Расходы по мероприятиям" subtitle="Четыре крупнейших заказа, остальные и зарплата" slices={orderSlices}/>
+     </div>}
+    </section>;
+   })}
   </div>
-  {canViewExpenses&&<>
-   <div className="financeChartsGrid">
-    <FinanceDonut title="Расходы по категориям" subtitle="Реквизит, аниматоры, транспорт и прочее" slices={categories}/>
-    <FinanceDonut title="Расходы по мероприятиям" subtitle="Заказы, остальные и общие расходы на зарплату" slices={orderSlices}/>
-   </div>
-   <div className="financeDashboardFooter">
-    <p>Отменённые расходы исключены. Период определяется датой оплаты или расхода.
-     {canViewPayments?' Денежный результат не является бухгалтерской прибылью.':''}</p>
-    <button className="ghost" type="button" onClick={onOpenExpenses}>Все расходы <ArrowRight size={15}/></button>
-   </div>
-  </>}
+  <div className="financeDashboardFooter">
+   <p>Отменённые расходы исключены. В ежемесячном отчёте учитываются операции с 1-го числа по сегодня (время Ташкента).
+    {canViewPayments&&canViewExpenses?' Денежный результат — это поступления минус расходы, не бухгалтерская прибыль.':''}</p>
+   {canViewExpenses&&<button className="ghost" type="button" onClick={onOpenExpenses}>Все расходы <ArrowRight size={15}/></button>}
+  </div>
  </section>;
 }
 
