@@ -182,3 +182,78 @@
 .expenseFilterHeading{display:flex;flex-direction:column;gap:4px;width:100%;flex:1 1 100%;padding-bottom:2px}
 .expenseFilterHeading strong{font-size:15px;color:#33203f;letter-spacing:-.15px}
 .expenseFilterHeading span{font-size:12px;color:#82748b}
+
+
+/* Double Bubble Show CRM v1.4 — separate order workspace */
+.orderCardPage{min-height:100vh;background:radial-gradient(ellipse at 10% 0%,#faf1ff 0%,transparent 35%),#f4f5fa;padding:24px 20px 60px;color:#281d38}
+.orderCardWrap{max-width:1360px;margin:0 auto}
+.orderCardHeader{display:flex;align-items:center;justify-content:space-between;gap:20px;margin-bottom:24px}
+.orderCardBrand{display:flex;align-items:center;gap:14px;min-width:0}
+.orderCardBrand img{width:105px;max-height:90px;object-fit:contain}
+.orderCardBrand span{font-weight:800;font-size:11px;letter-spacing:.08em;color:#97729d}
+.orderCardBack{display:inline-flex;align-items:center;justify-content:center;gap:7px;color:#8d288a;text-decoration:none;font-size:13px;font-weight:800;background:white;border:1px solid #ecddea;border-radius:12px;padding:11px 13px}
+.orderCardBack:hover{text-decoration:underline;color:#621867}
+.orderCardTitleRow{display:flex;justify-content:space-between;gap:24px;align-items:flex-start;margin-bottom:19px}
+.orderCardTitleRow h1{font-size:clamp(23px,3vw,33px);letter-spacing:-.7px;line-height:1.17;color:#271a38;margin:7px 0 12px}
+.orderCardTitleRow p{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin:0;color:#6d627b;font-size:13px}
+.orderCardTitleRow p svg:nth-of-type(2){margin-left:12px}
+.orderCardStatus{padding:13px 15px;background:#fff;min-width:204px;border-radius:14px;box-shadow:0 5px 22px rgba(41,19,60,.045);border:1px solid #e9e1f0}
+.orderCardStatus label{display:block;font-size:11px;color:#84768b;margin-bottom:6px;font-weight:700}
+.orderCardStatus select{width:100%;border:0;background:#fff;color:#51275e;font-size:13px;font-weight:750;cursor:pointer}
+.orderCardStatus select:disabled{cursor:not-allowed;opacity:.8}
+.orderCardStats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:11px;margin-bottom:15px}
+.orderCardStat{display:flex;flex-direction:column;gap:11px;min-width:0;background:#fff;border-radius:16px;border:1px solid #e9e5ef;padding:18px 16px;box-shadow:0 7px 22px rgba(48,28,64,.045)}
+.orderCardStat span{font-size:12px;color:#80788a;font-weight:650}
+.orderCardStat strong{font-size:clamp(15px,1.55vw,24px);line-height:1.2;letter-spacing:-.5px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums;color:#271b36}
+.orderCardStat .orderCardPositive{color:#168467}
+.orderCardNegative{color:#c23f68!important}
+.orderCardPositive{color:#168467!important}
+.orderCardInfo{display:flex;flex-wrap:wrap;align-items:center;gap:12px;background:#fff;border:1px solid #e9e5ef;border-radius:16px;padding:16px;margin-bottom:20px}
+.orderCardInfo>div{flex:1 1 210px;min-width:0;display:flex;flex-direction:column;gap:5px}
+.orderCardInfo>div span{color:#887d92;font-size:11px}
+.orderCardInfo>div strong{font-size:13px;line-height:1.4;color:#362747;overflow-wrap:anywhere}
+.orderCardInfo a{font-size:12px;color:#a91f92;text-decoration:underline}
+.orderCardInfo button{display:inline-flex;align-items:center;gap:5px}
+.orderCardTabs{display:flex;gap:10px;margin:0 0 0;border-bottom:1px solid #e5d8eb;padding:0 0 14px}
+.orderCardTabs button{display:flex;align-items:center;gap:7px;cursor:pointer;border:1px solid #e9deed;background:#fff;color:#745c7e;border-radius:12px;padding:12px 18px;font-size:13px;font-weight:800}
+.orderCardTabs button.active{border-color:#e728a2;background:linear-gradient(105deg,#b62ac4,#f12b9f);box-shadow:0 6px 20px rgba(183,40,163,.12);color:white}
+.orderCardSection{border:1px solid #e9e0ed;border-radius:18px;background:#fff;padding:21px;margin-top:16px;box-shadow:0 10px 35px rgba(43,28,62,.04)}
+.orderCardSectionHeading{margin-bottom:22px}
+.orderCardSectionHeading h2{margin:0 0 7px;font-size:20px;line-height:1.2}
+.orderCardSectionHeading p{margin:0;color:#82778b;font-size:13px;line-height:1.45}
+.orderCardLayout{display:grid;grid-template-columns:minmax(260px,.82fr) minmax(0,1.18fr);gap:20px}
+.orderCardForm{background:linear-gradient(145deg,#fff8fc,#f8f4ff);border:1px solid #eaddf0;border-radius:15px;padding:19px;display:flex;flex-direction:column;gap:14px}
+.orderCardForm h3{font-size:16px;color:#3e2453;margin:0 0 3px}
+.orderCardForm label{font-size:12px;color:#64526f;font-weight:800;display:flex;flex-direction:column;gap:7px}
+.orderCardForm input,.orderCardForm select,.orderCardForm textarea{min-width:0;width:100%;border-radius:11px;background:#fff;border:1px solid #e4d8e8;padding:11px 12px;outline-offset:3px;color:#30223d;font-size:13px;font-weight:550}
+.orderCardForm input:focus,.orderCardForm select:focus,.orderCardForm textarea:focus{border-color:#dc40ad;outline:2px solid #f6d1ec}
+.orderCardForm textarea{resize:vertical;min-height:82px}
+.orderCardForm button.primary{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:43px}
+.orderCardFormButtons{display:flex;gap:10px;flex-wrap:wrap}
+.orderCardFormButtons .primary{flex:1}
+.orderCardFill{border:0;background:transparent;color:#a62f9a;text-decoration:underline;font-size:12px;font-weight:750;align-self:flex-start;cursor:pointer;padding:0}
+.orderCardHistory{min-width:0;padding:4px 0}
+.orderCardHistory h3{margin:0 0 16px;font-size:16px;color:#332742;display:flex;align-items:center;gap:9px}
+.orderCardHistory h3 span{display:inline-flex;border-radius:99px;background:#f2e7f3;color:#a63899;font-size:11px;padding:4px 7px}
+.orderCardHistoryRow{display:flex;gap:14px;justify-content:space-between;align-items:flex-start;padding:15px 0;border-bottom:1px solid #f0e9f2}
+.orderCardHistoryRow>div{display:flex;flex-direction:column;gap:6px;min-width:0}
+.orderCardHistoryRow strong{font-size:13px;color:#322542}
+.orderCardHistoryRow small{font-size:11px;line-height:1.4;color:#85778f;overflow-wrap:anywhere}
+.orderCardHistoryRow>b{font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums;color:#3b2a4a}
+.orderCardVoided{opacity:.55}
+.orderCardHistoryTotal{display:flex;justify-content:space-between;gap:15px;margin-top:18px;font-size:13px;color:#7b6a85}
+.orderCardHistoryTotal strong{font-size:15px;color:#352243;font-variant-numeric:tabular-nums}
+.orderCardRowActions{display:flex;flex-wrap:wrap;gap:9px;margin-top:2px}
+.orderCardRowActions button{font-size:11px;border:0;background:#f6eff9;color:#903082;border-radius:8px;padding:7px 10px;font-weight:800;cursor:pointer}
+.orderCardEmpty{font-size:13px;color:#93879a;padding:16px;background:#faf7fb;border-radius:10px}
+.orderCardNote{font-size:11px;line-height:1.55;color:#8a8291}
+.orderCardAlert,.orderCardSuccess{display:flex;align-items:center;gap:9px;padding:12px 15px;margin-bottom:14px;border-radius:12px;font-size:13px}
+.orderCardAlert{border:1px solid #f1c3bf;background:#fff5f3;color:#a9402b}
+.orderCardAlert button{margin-left:auto;border:0;background:none;color:inherit;font-size:19px;cursor:pointer}
+.orderCardSuccess{border:1px solid #b8e5cd;background:#f0fff5;color:#216e46}
+.orderCardFooter{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-top:22px;color:#8a8392;font-size:12px}
+.orderCardFooter a{display:inline-flex;gap:8px;align-items:center;text-decoration:none;font-size:12px;color:#942a91;font-weight:800}
+.orderCardLoading{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;margin:12vh auto;background:#fff;border:1px solid #ede4f3;border-radius:16px;max-width:520px;padding:38px 25px;text-align:center;color:#4f3a5d}
+@media(max-width:1180px){.orderCardStats{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:800px){.orderCardLayout{grid-template-columns:1fr}.orderCardStats{grid-template-columns:repeat(2,minmax(0,1fr))}.orderCardTitleRow{flex-direction:column}.orderCardStatus{width:100%}.orderCardPage{padding:15px 12px 40px}}
+@media(max-width:500px){.orderCardHeader{align-items:flex-start}.orderCardBrand{align-items:flex-start;flex-direction:column;gap:2px}.orderCardBrand img{width:76px}.orderCardBack{font-size:11px;padding:9px}.orderCardTabs{gap:6px}.orderCardTabs button{font-size:11px;padding:11px 9px}.orderCardStats{gap:7px}.orderCardStat{padding:13px 10px;min-height:85px}.orderCardStat strong{font-size:16px}.orderCardInfo{flex-direction:column;align-items:stretch}.orderCardSection{padding:15px 12px}.orderCardForm{padding:13px}.orderCardFooter{align-items:flex-start;flex-direction:column}.orderCardHistoryRow>b{font-size:12px}}
