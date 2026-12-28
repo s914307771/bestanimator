@@ -116,6 +116,7 @@ export default function OrderCardPage(){
  const fullyPaid=canSeePayments&&price>0&&balance<=0;
  const needsClose=Boolean(data&&['pending','confirmed'].includes(data.order.status)&&executionPerformed&&fullyPaid);
  const orderStatusText=(status:OrderStatus)=>{
+  if(status!==data?.order.status)return statusLabels[status];
   if(status==='done'||status==='cancelled'||status==='lead')return statusLabels[status];
   if(needsClose)return 'Ожидает закрытия';
   if(status==='confirmed')return statusLabels[status];
