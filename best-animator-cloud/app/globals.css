@@ -257,3 +257,14 @@
 @media(max-width:1180px){.orderCardStats{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:800px){.orderCardLayout{grid-template-columns:1fr}.orderCardStats{grid-template-columns:repeat(2,minmax(0,1fr))}.orderCardTitleRow{flex-direction:column}.orderCardStatus{width:100%}.orderCardPage{padding:15px 12px 40px}}
 @media(max-width:500px){.orderCardHeader{align-items:flex-start}.orderCardBrand{align-items:flex-start;flex-direction:column;gap:2px}.orderCardBrand img{width:76px}.orderCardBack{font-size:11px;padding:9px}.orderCardTabs{gap:6px}.orderCardTabs button{font-size:11px;padding:11px 9px}.orderCardStats{gap:7px}.orderCardStat{padding:13px 10px;min-height:85px}.orderCardStat strong{font-size:16px}.orderCardInfo{flex-direction:column;align-items:stretch}.orderCardSection{padding:15px 12px}.orderCardForm{padding:13px}.orderCardFooter{align-items:flex-start;flex-direction:column}.orderCardHistoryRow>b{font-size:12px}}
+
+/* CRM v1.4.1 — independent payment, performance and closure states */
+.orderWorkflowBar{display:flex;flex-wrap:wrap;align-items:stretch;gap:10px;margin:0 0 16px}
+.orderWorkflowItem{display:flex;flex:1 1 205px;min-width:0;flex-direction:column;gap:5px;background:#fff;border:1px solid #e8ddeb;border-radius:13px;padding:12px 15px}
+.orderWorkflowItem span{font-size:11px;color:#84778d;font-weight:700}
+.orderWorkflowItem strong{font-size:13px;line-height:1.45;color:#34243d;overflow-wrap:anywhere}
+.orderWorkflowItem small{font-size:11px;line-height:1.35;color:#977da0}
+.orderWorkflowApprove{display:inline-flex;justify-content:center;align-items:center;gap:8px;padding:12px 16px;border:0;border-radius:13px;cursor:pointer;background:linear-gradient(120deg,#bc29c1,#e9249e);color:white;font-size:12px;font-weight:800;box-shadow:0 6px 16px #da2cab29}
+.orderWorkflowApprove:disabled{opacity:.5;cursor:not-allowed}
+.orderWorkflowApprove:focus-visible{outline:3px solid #9f1a9b;outline-offset:3px}
+@media(max-width:600px){.orderWorkflowBar{gap:8px}.orderWorkflowItem{flex:1 1 100%;padding:11px 13px}.orderWorkflowApprove{width:100%}}
