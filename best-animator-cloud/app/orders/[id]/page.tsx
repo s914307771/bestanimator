@@ -111,6 +111,19 @@ export default function OrderCardPage(){
  const spent=useMemo(()=>data?.expenses.filter(e=>!e.is_voided).reduce((sum,e)=>sum+Number(e.amount_uzs),0)||0,[data]);
  const price=Number(data?.order.price_uzs||0);
  const balance=price-received;
+ const canSeePayments=can('finance.view_payments');
+ const executionPerformed=data?.execution?.stage==='performed';
+ const fullyPaid=canSeePayments&&price>0&&balance<=0;
+ const needsClose=Boolean(data&&['pending','confirmed'].includes(data.order.status)&&executionPerformed&&fullyPaid);
+ const orderStatusText=(status:OrderStatus)=>{
+  if(status!==data?.order.status)return statusLabels[status];
+  if(status==='done'||status==='cancelled'||status==='lead')return statusLabels[status];
+  if(needsClose)return 'Ожидает закрытия';
+  if(status==='confirmed')return statusLabels[status];
+  if(!canSeePayments)return 'Заказ в работе';
+  if(balance>0)return received>0?'Ожидает доплаты':'Ожидает оплаты';
+  return 'Оплачен · в работе';
+ };
  const person=(userId:string|null)=>userId?(data?.roles[userId]||'Сотрудник '+userId.slice(0,8)):'Неизвестно';
  async function runAction(action:()=>Promise<void>,success:string){
   if(busy)return;
@@ -191,7 +204,7 @@ export default function OrderCardPage(){
  return <main className="orderCardPage">
   <div className="orderCardWrap">
    <header className="orderCardHeader">
-    <div className="orderCardBrand"><img src="/dbs-logo.png" alt="Double Bubble Show"/><span>CRM · карточка заказа v1.4</span></div>
+    <div className="orderCardBrand"><img src="/dbs-logo.png" alt="Double Bubble Show"/><span>CRM · карточка заказа v1.4.1</span></div>
     <a href="/?tab=orders" className="orderCardBack"><ArrowLeft size={17}/> Все заказы</a>
    </header>
    <div className="orderCardTitleRow">
@@ -204,10 +217,28 @@ export default function OrderCardPage(){
      <label htmlFor="order-card-status">Статус заказа</label>
      <select id="order-card-status" disabled={busy||!can('orders.update_status')} value={order.status} onChange={e=>void saveStatus(e.target.value as OrderStatus)}>
       {(Object.keys(statusLabels) as OrderStatus[]).filter(key=>key===order.status||
-       (key!=='done'||can('orders.complete'))&&(key!=='cancelled'||can('orders.cancel'))).map(key=><option key={key} value={key}>{statusLabels[key]}</option>)}
+       (key!=='done'||can('orders.complete'))&&(key!=='cancelled'||can('orders.cancel'))).map(key=><option key={key} value={key}>{orderStatusText(key)}</option>)}
      </select>
     </div>
    </div>
+   <section className="orderWorkflowBar" aria-label="Состояние заказа">
+    <div className="orderWorkflowItem"><span>Оплата клиента</span>
+     <strong>{!canSeePayments?'Нет доступа':fullyPaid?'Оплачено полностью':received>0?'Частично оплачено':'Нет оплаты'}</strong>
+     {canSeePayments&&balance>0&&<small>Осталось {cash(balance)}</small>}
+    </div>
+    <div className="orderWorkflowItem"><span>Проведение программы</span>
+     <strong>{executionPerformed?'Программа проведена':stageLabels[data.execution?.stage||'new']}</strong>
+    </div>
+    <div className="orderWorkflowItem"><span>Закрытие заказа</span>
+     <strong>{order.status==='done'?'Закрыт и выполнен':order.status==='cancelled'?'Отменён':needsClose?'Нужно подтверждение':'В работе'}</strong>
+     {needsClose&&<small>Оплата и проведение подтверждены — статус заказа ещё открыт</small>}
+    </div>
+    {needsClose&&can('orders.complete')&&can('orders.update_status')&&
+     <button type="button" className="orderWorkflowApprove" disabled={busy}
+      onClick={()=>{if(window.confirm('Подтвердить завершение заказа и изменить его основной статус на «Выполнен»?'))void saveStatus('done')}}>
+      <CheckCircle2 size={16}/> Подтвердить и закрыть
+     </button>}
+   </section>
    {error&&<div role="alert" className="orderCardAlert"><AlertTriangle size={18}/>{error}<button onClick={()=>setError('')}>×</button></div>}
    {message&&<div role="status" className="orderCardSuccess"><CheckCircle2 size={18}/>{message}</div>}
    {loadError&&<div role="alert" className="orderCardAlert"><AlertTriangle size={18}/>{loadError}</div>}
@@ -287,7 +318,7 @@ export default function OrderCardPage(){
     </div>
    </section>}
    {activePanel==='execution'&&<section className="orderCardSection">
-    <div className="orderCardSectionHeading"><h2>Контроль исполнения</h2><p>Подготовка, выезд, проведение программы и подтверждение завершения владельцем.</p></div>
+    <div className="orderCardSectionHeading"><h2>Контроль исполнения</h2><p>Здесь фиксируется фактическое проведение программы. Основной статус заказа закрывает отдельно уполномоченный сотрудник.</p></div>
     <div className="orderCardLayout">
      <div>
       <form className="orderCardForm" onSubmit={saveStage}>
@@ -305,7 +336,7 @@ export default function OrderCardPage(){
       {data.executionAudit.length?data.executionAudit.map(row=><div className="orderCardHistoryRow" key={row.id}>
        <div><strong>{stageLabels[row.new_stage]||row.new_stage}</strong><small>{row.new_note||'Без примечания'}</small><small>{person(row.actor_id)} · {timestamp(row.occurred_at)}</small></div>
       </div>):<p className="orderCardEmpty">Изменений исполнения пока нет.</p>}
-      <p className="orderCardNote">Статус «Выполнен» выставляется отдельно вверху карточки и контролируется правами владельца.</p>
+      <p className="orderCardNote">Отметка «Программа проведена» сама по себе не закрывает заказ. Когда клиент оплатил всю сумму и программа проведена, выше появится действие «Подтвердить и закрыть» для сотрудника с разрешением завершать заказы.</p>
      </div>
     </div>
    </section>}
