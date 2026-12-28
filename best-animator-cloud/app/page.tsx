@@ -640,12 +640,36 @@ function OrderTable({orders,nameOf,paidFor,executionDone,setStatus,openDetail,ca
   if(paid<o.price)return paid>0?'Ожидает доплаты':'Ожидает оплаты';
   return 'Оплачен · в работе';
  };
- return <div className="tablewrap"><table><thead><tr><th>Дата</th><th>Клиент / программа / место</th><th>Цена</th><th>Оплачено</th><th>Статус</th></tr></thead><tbody>{orders.map(o=><tr key={o.id}>
-  <td><span className="strong">{o.date}</span><small>{o.start} · {o.duration} мин</small></td>
-  <td><button type="button" className="orderLink" onClick={()=>openDetail(o.id)}>{nameOf(o.clientId)} · Подробнее</button><small>{o.program} · {o.id}</small><small>📍 {o.location||'Место не указано'}</small></td>
-  <td>{money(o.price)}</td><td>{money(paidFor(o.id))}</td>
-  <td><select className="status" value={o.status} disabled={!canChangeStatus} onChange={e=>setStatus(o.id,e.target.value as Order['status'])}>
-   {Object.entries(statLabel).filter(([k])=>k===o.status||(k!=='cancelled'||canCancel)&&(k!=='done'||canComplete)).map(([k])=><option key={k} value={k}>{visibleStatus(o,k as Order['status'])}</option>)}
-  </select></td>
- </tr>)}</tbody></table>{orders.length===0&&<Empty label="Пока нет заказов — создайте первый"/>}</div>;
+ return <div className="tablewrap">
+  <table className="ordersTable">
+   <thead><tr>
+    <th scope="col">Дата и время</th>
+    <th scope="col" className="ordersClient">Клиент</th>
+    <th scope="col" className="ordersProgram">Программа</th>
+    <th scope="col" className="ordersPlace">Место</th>
+    <th scope="col" className="ordersAmount">Цена</th>
+    <th scope="col" className="ordersAmount">Оплачено</th>
+    <th scope="col">Статус</th>
+   </tr></thead>
+   <tbody>{orders.map(o=>{
+    const client=nameOf(o.clientId);
+    return <tr key={o.id}>
+     <td><strong>{o.date}</strong> {o.start} <span className="ordersDuration">· {o.duration} мин</span></td>
+     <td className="ordersClip">
+      <button type="button" className="orderLink" title={client+' · '+o.id}
+       aria-label={'Открыть заказ '+client+' · '+o.id} onClick={()=>openDetail(o.id)}>{client}</button>
+     </td>
+     <td className="ordersClip" title={o.program}>{o.program}</td>
+     <td className="ordersClip" title={o.location||'Место не указано'}>{o.location||'—'}</td>
+     <td className="ordersAmount">{money(o.price)}</td>
+     <td className="ordersAmount">{money(paidFor(o.id))}</td>
+     <td><select className="status" aria-label={'Статус заказа '+client} value={o.status} disabled={!canChangeStatus}
+      onChange={e=>setStatus(o.id,e.target.value as Order['status'])}>
+      {Object.entries(statLabel).filter(([k])=>k===o.status||(k!=='cancelled'||canCancel)&&(k!=='done'||canComplete)).map(([k])=><option key={k} value={k}>{visibleStatus(o,k as Order['status'])}</option>)}
+     </select></td>
+    </tr>;
+   })}</tbody>
+  </table>
+  {orders.length===0&&<Empty label="Пока нет заказов — создайте первый"/>}
+ </div>;
 }

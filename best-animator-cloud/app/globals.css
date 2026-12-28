@@ -268,3 +268,41 @@
 .orderWorkflowApprove:disabled{opacity:.5;cursor:not-allowed}
 .orderWorkflowApprove:focus-visible{outline:3px solid #9f1a9b;outline-offset:3px}
 @media(max-width:600px){.orderWorkflowBar{gap:8px}.orderWorkflowItem{flex:1 1 100%;padding:11px 13px}.orderWorkflowApprove{width:100%}}
+.ordersTable {
+  min-width: 860px;
+  font-size: 13px;
+  line-height: 1.3;
+}
+.ordersTable th, .ordersTable td {
+  padding: 3px 9px;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.ordersTable th { height: 30px; }
+.ordersTable td { height: 34px; }
+.ordersTable .ordersClient { width: 20%; }
+.ordersTable .ordersProgram { width: 24%; }
+.ordersTable .ordersPlace { width: 18%; }
+.ordersTable .ordersClip {
+  max-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ordersTable .orderLink {
+  display: block;
+  max-width: 100%;
+  min-height: 26px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ordersTable .ordersDuration { color: #657184; }
+.ordersTable .ordersAmount {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.ordersTable .status {
+  min-width: 145px;
+  height: 26px;
+  padding: 2px 6px;
+}
