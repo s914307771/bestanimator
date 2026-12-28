@@ -631,6 +631,7 @@ function FinanceDashboard({expenses,payments,orders,clients,canViewExpenses,canV
 
 function OrderTable({orders,nameOf,paidFor,executionDone,setStatus,openDetail,canChangeStatus,canCancel,canComplete}:{orders:Order[];nameOf:(x:string)=>string;paidFor:(x:string)=>number;executionDone:(x:string)=>boolean;setStatus:(id:string,s:Order['status'])=>void;openDetail:(id:string)=>void;canChangeStatus:boolean;canCancel:boolean;canComplete:boolean}){
  const visibleStatus=(o:Order,status:Order['status'])=>{
+  if(status!==o.status)return statLabel[status];
   if(status==='done'||status==='cancelled'||status==='lead')return statLabel[status];
   const paid=paidFor(o.id);
   if(status==='confirmed'&&!(paid>=o.price&&executionDone(o.id)))return statLabel[status];
