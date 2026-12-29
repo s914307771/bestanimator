@@ -168,8 +168,17 @@ export default function Home(){
   });
  const visibleActiveExpenses=visibleExpenses.filter(e=>!e.isVoided);
  const visibleExpensesSum=visibleActiveExpenses.reduce((sum,e)=>sum+e.amount,0);
- const paidFor=(id:string)=>store.payments.filter(p=>p.orderId===id).reduce((s,p)=>s+(p.kind==='refund'?-p.amount:p.amount),0);
- const nameOf=(id:string)=>store.clients.find(c=>c.id===id)?.name||'Клиент не найден';
+ const paidByOrder=useMemo(()=>{
+  const amounts=new Map<string,number>();
+  for(const payment of store.payments){
+   const amount=payment.kind==='refund'?-payment.amount:payment.amount;
+   amounts.set(payment.orderId,(amounts.get(payment.orderId)??0)+amount);
+  }
+  return amounts;
+ },[store.payments]);
+ const clientNames=useMemo(()=>new Map(store.clients.map(client=>[client.id,client.name])),[store.clients]);
+ const paidFor=(id:string)=>paidByOrder.get(id)??0;
+ const nameOf=(id:string)=>clientNames.get(id)||'Клиент не найден';
  const orderInfo=(id:string)=>store.orders.find(o=>o.id===id);
  async function addClient(e:React.FormEvent){if(!can('orders.create')){setAlert('Нет разрешения');return}
   e.preventDefault();if(!client.name.trim()||!client.phone.trim()||!user)return;
@@ -292,7 +301,8 @@ export default function Home(){
  const focusDate=dayFocus||(month+'-01');
  const focusBookings=selectedCharacter?characterOrders(selectedCharacter).filter(o=>o.date===focusDate):[];
  const timeSlots=Array.from({length:15},(_,i)=>i+8).map(h=>{const start=h*60;const clashes=focusBookings.filter(o=>{const [oh,om]=o.start.split(':').map(Number);return start<oh*60+om+o.duration&&start+60>oh*60+om});return {hour:`${String(h).padStart(2,'0')}:00`,clashes}});
- const executionStage=(orderId:string)=>store.execution.find(x=>x.orderId===orderId);
+ const executionByOrder=useMemo(()=>new Map(store.execution.map(row=>[row.orderId,row])),[store.execution]);
+ const executionStage=(orderId:string)=>executionByOrder.get(orderId);
  const pendingExecution=store.orders.filter(o=>o.status!=='cancelled'&&o.status!=='done'&&executionStage(o.id)?.stage!=='performed');
  async function togglePermission(target:string,permission:string,enabled:boolean){
   if(!isOwner||!user)return;
@@ -383,7 +393,6 @@ export default function Home(){
  async function addRecipient(e:React.FormEvent){e.preventDefault();if(!can('telegram.manage'))return;const db=getSupabase();if(!db)return;setBusy(true);setAlert('');const {error}=await db.from('telegram_recipients').insert({name:recipientDraft.name.trim(),role:recipientDraft.role,team_id:recipientDraft.role==='animator'?(recipientDraft.teamId||null):null,chat_id:recipientDraft.chatId.trim()});if(error)setAlert('Telegram: '+error.message);else {setRecipientDraft({name:'',role:'animator',chatId:'',teamId:''});await refresh()}setBusy(false)}
  async function disableRecipient(id:string){if(!can('telegram.manage'))return;const db=getSupabase();if(!db)return;const {error}=await db.from('telegram_recipients').update({is_active:false}).eq('id',id);if(error)setAlert(error.message);else await refresh()}
  function openOrderCard(orderId:string){window.location.assign('/orders/'+encodeURIComponent(orderId))}
- const displayedOrders=store.orders.filter(o=>(o.id+' '+nameOf(o.clientId)+' '+o.program).toLowerCase().includes(search.toLowerCase()));
  const first=new Date(Number(month.slice(0,4)),Number(month.slice(5,7))-1,1);const daysInMonth=new Date(first.getFullYear(),first.getMonth()+1,0).getDate();const offset=(first.getDay()+6)%7;
  if(authLoading)return <div className="authPage"><div className="authCard">Подключаем Double Bubble Show CRM…</div></div>;
  if(!user)return <div className="authPage"><div className="authCard"><div className="authBrand"><img className="authBrandLogo" src="/dbs-logo.png" alt="Double Bubble Show"/><span>CRM / cloud v1.4.1</span></div><h1>Вход в CRM</h1><p>Единые заказы и платежи доступны только сотрудникам.</p><form onSubmit={signIn} className="form"><Field label="Email сотрудника"><input required type="email" autoComplete="username" value={email} onChange={e=>setEmail(e.target.value)}/></Field><Field label="Пароль"><input required type="password" autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)}/></Field>{authError&&<p className="authError">{authError}</p>}<button className="primary" disabled={busy}>{busy?'Входим…':'Войти'}</button></form><small>Личный доступ выдаёт владелец через раздел «Сотрудники и права».</small></div></div>;
@@ -409,7 +418,7 @@ export default function Home(){
  </section>}
  {tab==='dashboard'&&<><div className="intro"><div><h2>Управление мероприятиями без хаоса</h2><p>Контролируйте заявки, бронирования, клиентов и оплаты в одном месте.</p></div><button className="primary" disabled={!can('orders.create')} onClick={()=>{setTab('orders');setOrderForm(true)}}><Plus size={18}/> Новый заказ</button></div><div className="stats"><Kpi label="Клиентов в базе" value={String(store.clients.length)} icon={<Users size={22}/>}/><Kpi label="Заказов" value={String(store.orders.length)} icon={<ClipboardList size={22}/>}/><Kpi label="Получено оплат · всё время" value={can('finance.view_payments')?money(totals.paid):'Нет доступа'} icon={<Wallet size={22}/>}/><Kpi label="Остаток по броням" value={can('finance.view_payments')?money(totals.remaining):'Нет доступа'} icon={<CalendarDays size={22}/>}/></div><FinanceDashboard expenses={store.expenses} payments={store.payments} orders={store.orders} clients={store.clients} canViewExpenses={can('finance.view_expenses')} canViewPayments={can('finance.view_payments')} categoryFilter={expenseCategoryFilter} onCategoryFilterChange={setExpenseCategoryFilter} onOpenExpenses={()=>setTab('expenses')}/><section className="panel"><div className="sectionheading"><h3>Ближайшие мероприятия</h3><button className="ghost" onClick={()=>setTab('calendar')}>Открыть календарь <ArrowRight size={16}/></button></div><OrderTable orders={store.orders.filter(o=>o.status!=='cancelled'&&o.status!=='done'&&executionStage(o.id)?.stage!=='performed').slice().sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start)).slice(0,6)} nameOf={nameOf} paidFor={paidFor} executionDone={id=>executionStage(id)?.stage==='performed'} setStatus={setStatus} openDetail={openOrderCard} canChangeStatus={can('orders.update_status')} canCancel={can('orders.cancel')} canComplete={can('orders.complete')}/></section></>}
  {tab==='clients'&&<section className="panel"><div className="sectionheading"><div><h3>Клиенты</h3><p className="muted">Контакты и источники обращений</p></div><button className="primary" disabled={!can('orders.create')} onClick={()=>setClientForm(true)}><Plus size={18}/> Добавить клиента</button></div><div className="tablewrap"><table><thead><tr><th>Клиент</th><th>Телефон</th><th>Источник</th><th>Заказов</th></tr></thead><tbody>{store.clients.map(c=><tr key={c.id}><td className="strong">{c.name}</td><td>{c.phone}</td><td>{c.source}</td><td>{store.orders.filter(o=>o.clientId===c.id).length}</td></tr>)}</tbody></table></div></section>}
- {tab==='orders'&&<section className="panel"><div className="sectionheading"><div><h3>Заказы и бронирования</h3><p className="muted">Все заявки и мероприятия</p></div><button className="primary" disabled={!can('orders.create')} onClick={()=>setOrderForm(true)}><Plus size={18}/> Новый заказ</button></div><div className="search"><Search size={17}/><input placeholder="Поиск по клиенту, программе, номеру" value={search} onChange={e=>setSearch(e.target.value)}/></div><OrderTable orders={displayedOrders} nameOf={nameOf} paidFor={paidFor} executionDone={id=>executionStage(id)?.stage==='performed'} setStatus={setStatus} openDetail={openOrderCard} canChangeStatus={can('orders.update_status')} canCancel={can('orders.cancel')} canComplete={can('orders.complete')}/></section>}
+ {tab==='orders'&&<section className="panel"><div className="sectionheading"><div><h3>Заказы и бронирования</h3><p className="muted">Все заявки и мероприятия</p></div><button className="primary" disabled={!can('orders.create')} onClick={()=>setOrderForm(true)}><Plus size={18}/> Новый заказ</button></div><OrdersList search={search} setSearch={setSearch} orders={store.orders} nameOf={nameOf} paidFor={paidFor} executionDone={id=>executionStage(id)?.stage==='performed'} setStatus={setStatus} openDetail={openOrderCard} canChangeStatus={can('orders.update_status')} canCancel={can('orders.cancel')} canComplete={can('orders.complete')}/></section>}
  {tab==='calendar'&&<section className="panel"><div className="sectionheading"><div><h3>Календарь мероприятий</h3><p className="muted">Планирование заказов по дням</p></div><input aria-label="Месяц" type="month" value={month} onChange={e=>setMonth(e.target.value)}/></div><div className="calendar">{['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(d=><div className="dayhead" key={d}>{d}</div>)}{Array.from({length:offset},(_,i)=><div key={'x'+i} className="day empty"/>)}{Array.from({length:daysInMonth},(_,i)=>{const d=`${month}-${String(i+1).padStart(2,'0')}`;const events=store.orders.filter(o=>o.date===d&&o.status!=='cancelled');return <div className="day" key={d}><span className="daynum">{i+1}</span>{events.map(o=><button type="button" className="event eventButton" onClick={()=>openOrderCard(o.id)} key={o.id} title={`${nameOf(o.clientId)} — ${o.program}`}>{o.start} {o.program} · {characterNames(o)||o.costume||"Без персонажа"} · {teamName(o.teamId)}</button>)}</div>})}</div></section>}
  {tab==='characters'&&<section className="panel"><div className="sectionheading"><div><h3>Каталог персонажей</h3><p className="muted">Фото и категории автоматически поступают из Supabase · {store.characters.length} персонажей · {store.characters.filter(c=>!!c.imageUrl).length} с фото</p></div><button className="primary" onClick={()=>openCharacterEditor()} disabled={!canManageCharacters}><Plus size={17}/> Добавить персонажа</button></div><div className="resourceGrid characterCatalogGrid">{store.characters.map(c=><div className="resourceCard characterCatalogCard" key={c.id}><CharacterThumb name={c.name} src={c.imageUrl}/><div className="characterCatalogDetails"><div className="resourceHead"><strong>{c.name}</strong><span className={c.active?'resourceActive':'resourceArchived'}>{c.active?'Активен':'Архив'}</span></div><span className="characterCategory">{c.category}</span><div className="characterBadges"><span className={c.showInApp?'characterPublished':'characterHidden'}>{c.showInApp?'В Mini App':'Скрыт в Mini App'}</span>{c.premium&&<span className="characterPremium">Премиум</span>}</div>{c.notes&&<p className="characterNotes" title={c.notes}>{c.notes}</p>}<p>Мероприятий: {characterOrders(c.id).length}</p><div className="resourceActions"><button onClick={()=>{setSelectedCharacter(c.id);setTab('characterCalendar');setDayFocus(month+'-01')}}>Календарь</button><button type="button" disabled={!canManageCharacters} onClick={()=>openCharacterEditor(c)}>Изменить</button><button disabled={!canManageCharacters} onClick={()=>toggleResource('characters',c.id,!c.active)}>{c.active?'Архивировать':'Восстановить'}</button></div></div></div>)}</div>{store.characters.length===0&&<Empty label="Добавьте первого персонажа"/>}</section>}
  {tab==='characterCalendar'&&<section className="panel"><div className="sectionheading"><div><h3>Календарь персонажа</h3><p className="muted">Цветные брони и свободные часовые интервалы выбранного дня</p></div><button className="ghost" onClick={()=>setTab('characters')}>← К персонажам</button></div><div className="calendarControls"><Field label="Персонаж"><select value={selectedCharacter} onChange={e=>setSelectedCharacter(e.target.value)}><option value="">Выберите персонажа</option>{store.characters.map(c=><option key={c.id} value={c.id}>{c.name}{c.active?'':' (архив)'}</option>)}</select></Field><Field label="Месяц"><input type="month" value={month} onChange={e=>{setMonth(e.target.value);setDayFocus(e.target.value+'-01')}}/></Field><Field label="Выбранный день"><input type="date" value={focusDate} onChange={e=>{setDayFocus(e.target.value);setMonth(e.target.value.slice(0,7))}}/></Field></div><div className="calendar">{['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(d=><div className="dayhead" key={d}>{d}</div>)}{Array.from({length:offset},(_,i)=><div key={'blank'+i} className="day empty"/>)}{Array.from({length:daysInMonth},(_,i)=>{const d=`${month}-${String(i+1).padStart(2,'0')}`;const bookings=selectedCharacter?characterOrders(selectedCharacter).filter(o=>o.date===d):[];return <button type="button" className={'day calendarClick '+(focusDate===d?'calendarSelected':'')} key={d} onClick={()=>setDayFocus(d)}><span className="daynum">{i+1}</span>{bookings.map(o=><div className="event" key={o.id} title={`${o.start} ${nameOf(o.clientId)}: ${o.program}`}>{o.start} {nameOf(o.clientId)}</div>)}</button>})}</div>{selectedCharacter&&<div className="availability"><h3>{selectedCharacterInfo?.name} · {focusDate}</h3><p className="muted">Почасовая доступность: слот занят даже при частичном пересечении с мероприятием.</p><div className="slotGrid">{timeSlots.map(slot=><div className={'slot '+(slot.clashes.length?'occupied':'freeSlot')} key={slot.hour}><strong>{slot.hour}</strong><span>{slot.clashes.length?'Занят':'Свободен'}</span>{slot.clashes.map(o=><button type="button" className="slotOrder" key={o.id} onClick={()=>setDetailId(o.id)}>{o.start}–{bEnd(o)} · {nameOf(o.clientId)} · {o.location}</button>)}</div>)}</div></div>}</section>}
@@ -629,17 +638,96 @@ function FinanceDashboard({expenses,payments,orders,clients,canViewExpenses,canV
  </section>;
 }
 
-function OrderTable({orders,nameOf,paidFor,executionDone,setStatus,openDetail,canChangeStatus,canCancel,canComplete}:{orders:Order[];nameOf:(x:string)=>string;paidFor:(x:string)=>number;executionDone:(x:string)=>boolean;setStatus:(id:string,s:Order['status'])=>void;openDetail:(id:string)=>void;canChangeStatus:boolean;canCancel:boolean;canComplete:boolean}){
- const visibleStatus=(o:Order,status:Order['status'])=>{
-  if(status!==o.status)return statLabel[status];
-  if(status==='done'||status==='cancelled'||status==='lead')return statLabel[status];
-  const paid=paidFor(o.id);
-  if(status==='confirmed'&&!(paid>=o.price&&executionDone(o.id)))return statLabel[status];
-  if(paid>=o.price&&executionDone(o.id))return 'Ожидает закрытия';
-  if(status==='confirmed')return statLabel[status];
-  if(paid<o.price)return paid>0?'Ожидает доплаты':'Ожидает оплаты';
-  return 'Оплачен · в работе';
- };
+type OrderTableProps = {
+ orders: Order[];
+ nameOf: (clientId: string) => string;
+ paidFor: (orderId: string) => number;
+ executionDone: (orderId: string) => boolean;
+ setStatus: (id: string, status: Order['status']) => void;
+ openDetail: (id: string) => void;
+ canChangeStatus: boolean;
+ canCancel: boolean;
+ canComplete: boolean;
+};
+
+const orderListStatusLabels = {
+ lead: statLabel.lead, pending: statLabel.pending, partial: 'Ожидает доплаты',
+ paid: 'Оплачен · в работе', confirmed: statLabel.confirmed,
+ closing: 'Ожидает закрытия', done: statLabel.done, cancelled: statLabel.cancelled
+};
+
+function orderListStatus(order: Order, paid: number, performed: boolean): keyof typeof orderListStatusLabels {
+ if (order.status !== 'pending' && order.status !== 'confirmed') return order.status;
+ if (paid >= order.price && performed) return 'closing';
+ if (order.status === 'confirmed') return 'confirmed';
+ if (paid >= order.price) return 'paid';
+ return paid > 0 ? 'partial' : 'pending';
+}
+
+const orderSortLabels = {
+ dateAsc: 'Дата · сначала ранние', dateDesc: 'Дата · сначала поздние',
+ clientAsc: 'Клиент · А–Я', clientDesc: 'Клиент · Я–А',
+ priceDesc: 'Цена · по убыванию', priceAsc: 'Цена · по возрастанию',
+ paidDesc: 'Оплачено · по убыванию', paidAsc: 'Оплачено · по возрастанию'
+};
+const orderNameCollator = new Intl.Collator('ru', {numeric: true, sensitivity: 'base'});
+
+function OrdersList({search, setSearch, ...table}: OrderTableProps & {search: string; setSearch: (value: string) => void}) {
+ const [status, setStatus] = useState<keyof typeof orderListStatusLabels | 'all'>('all');
+ const [from, setFrom] = useState('');
+ const [to, setTo] = useState('');
+ const [sort, setSort] = useState<keyof typeof orderSortLabels>('dateAsc');
+ const query = search.trim().toLocaleLowerCase('ru');
+ const invalidRange = Boolean(from && to && from > to);
+ const filtered = Boolean(query || status !== 'all' || from || to);
+ const entries = table.orders
+  .filter(order => (!from || order.date >= from) && (!to || order.date <= to))
+  .map(order => ({order, client: table.nameOf(order.clientId), paid: table.paidFor(order.id)}))
+  .filter(({order, client, paid}) =>
+   (!query || [order.id, client, order.program].join(' ').toLocaleLowerCase('ru').includes(query)) &&
+   (status === 'all' || orderListStatus(order, paid, table.executionDone(order.id)) === status)
+  );
+ entries.sort((a, b) => {
+  const byDate = a.order.date.localeCompare(b.order.date) || a.order.start.localeCompare(b.order.start);
+  let primary = byDate;
+  switch (sort) {
+   case 'dateDesc': primary = -byDate; break;
+   case 'clientAsc': primary = orderNameCollator.compare(a.client, b.client); break;
+   case 'clientDesc': primary = orderNameCollator.compare(b.client, a.client); break;
+   case 'priceAsc': primary = a.order.price - b.order.price; break;
+   case 'priceDesc': primary = b.order.price - a.order.price; break;
+   case 'paidAsc': primary = a.paid - b.paid; break;
+   case 'paidDesc': primary = b.paid - a.paid; break;
+  }
+  return primary || byDate || a.order.id.localeCompare(b.order.id);
+ });
+
+ function reset() {
+  setSearch(''); setStatus('all'); setFrom(''); setTo(''); setSort('dateAsc');
+ }
+
+ return <>
+  <div className="ordersToolbar" role="group" aria-label="Поиск, фильтры и сортировка заказов">
+   <div className="search"><Search size={16} aria-hidden="true"/>
+    <input aria-label="Поиск заказов" placeholder="Поиск по клиенту, программе, номеру" value={search} onChange={e=>setSearch(e.target.value)}/>
+   </div>
+   <label>Статус<select aria-label="Статус" value={status} onChange={e=>setStatus(e.target.value as typeof status)}>
+    <option value="all">Все статусы</option>
+    {Object.entries(orderListStatusLabels).map(([key, label])=><option key={key} value={key}>{label}</option>)}
+   </select></label>
+   <label>Дата с<input type="date" value={from} max={to||undefined} aria-invalid={invalidRange} onChange={e=>setFrom(e.target.value)}/></label>
+   <label>Дата по<input type="date" value={to} min={from||undefined} aria-invalid={invalidRange} onChange={e=>setTo(e.target.value)}/></label>
+   <label>Сортировка<select aria-label="Сортировка" value={sort} onChange={e=>setSort(e.target.value as typeof sort)}>
+    {Object.entries(orderSortLabels).map(([key, label])=><option key={key} value={key}>{label}</option>)}
+   </select></label>
+   <button type="button" className="ghost" onClick={reset} disabled={!filtered && sort==='dateAsc'}>Сбросить</button>
+  </div>
+  {invalidRange ? <p className="ordersFilterMessage" role="alert">Конечная дата должна быть не раньше начальной.</p> :
+   <OrderTable {...table} orders={entries.map(entry=>entry.order)} emptyLabel={filtered ? 'По заданным условиям заказов нет' : undefined}/>}
+ </>;
+}
+
+function OrderTable({orders,nameOf,paidFor,executionDone,setStatus,openDetail,canChangeStatus,canCancel,canComplete,emptyLabel='Пока нет заказов — создайте первый'}: OrderTableProps & {emptyLabel?: string}){
  return <div className="tablewrap">
   <table className="ordersTable">
    <thead><tr>
@@ -665,11 +753,11 @@ function OrderTable({orders,nameOf,paidFor,executionDone,setStatus,openDetail,ca
      <td className="ordersAmount">{money(paidFor(o.id))}</td>
      <td><select className="status" aria-label={'Статус заказа '+client} value={o.status} disabled={!canChangeStatus}
       onChange={e=>setStatus(o.id,e.target.value as Order['status'])}>
-      {Object.entries(statLabel).filter(([k])=>k===o.status||(k!=='cancelled'||canCancel)&&(k!=='done'||canComplete)).map(([k])=><option key={k} value={k}>{visibleStatus(o,k as Order['status'])}</option>)}
+      {Object.entries(statLabel).filter(([k])=>k===o.status||(k!=='cancelled'||canCancel)&&(k!=='done'||canComplete)).map(([k,label])=><option key={k} value={k}>{k===o.status ? orderListStatusLabels[orderListStatus(o,paidFor(o.id),executionDone(o.id))] : label}</option>)}
      </select></td>
     </tr>;
    })}</tbody>
   </table>
-  {orders.length===0&&<Empty label="Пока нет заказов — создайте первый"/>}
+  {orders.length===0&&<Empty label={emptyLabel}/>}
  </div>;
 }
